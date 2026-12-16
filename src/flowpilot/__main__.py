@@ -1,8 +1,47 @@
-"""Run the FlowPilot installation check."""
+"""Run the installation check or review a fictional ticket."""
+
+import argparse
+import sys
+from contextlib import nullcontext
 
 
 def main() -> None:
-    print("FlowPilot 启动成功了✌️ ✌️ ✌️")
+    parser = argparse.ArgumentParser(prog="flowpilot")
+    commands = parser.add_subparsers(dest="command")
+    demo = commands.add_parser("demo", help="Review a fictional support reply")
+    demo.add_argument("--ticket", default="30 名员工无法登录系统，已影响正常办公。")
+    demo.add_argument("--live", action="store_true", help="Send to configured LLM")
+    demo.add_argument("--decision", choices=["approve", "reject"])
+    args = parser.parse_args()
+    if args.command is None:
+        print("FlowPilot 启动成功了✌️ ✌️ ✌️")
+        return
+
+    from flowpilot.llm.client import LLMClient
+    from flowpilot.llm.exceptions import LLMError
+    from flowpilot.support import DemoModel, TicketRun
+
+    try:
+        with LLMClient() if args.live else nullcontext(DemoModel()) as model:
+            run = TicketRun(model)
+            state = run.start(args.ticket)
+    except (LLMError, ValueError) as error:
+        raise SystemExit(str(error)) from None
+
+    print("Model:", "live" if args.live else "offline fixture")
+    print("Ticket:", args.ticket)
+    for message in state["messages"]:
+        for call in message.get("tool_calls", []):
+            print("Tool:", call["function"]["name"])
+    if state["status"] == "pending":
+        print("Draft:", state["draft"])
+        decision = args.decision
+        if decision is None and sys.stdin.isatty():
+            decision = input("Type approve to add to the simulated outbox: ").strip()
+        if decision is not None:
+            state = run.decide(decision == "approve")
+    print("Status:", state["status"])
+    print("Simulated outbox:", len(run.outbox))
 
 
 if __name__ == "__main__":

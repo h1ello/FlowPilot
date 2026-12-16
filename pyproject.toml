@@ -12,7 +12,11 @@ dependencies = [
     "openai>=2,<3",
     "python-dotenv>=1,<2",
     "mcp>=1.12,<2",
+    "langgraph>=1,<2",
 ]
+
+[project.scripts]
+flowpilot = "flowpilot.__main__:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "httpx>=0.27,<1"]

@@ -11,6 +11,8 @@
 
 ### Added
 
+- LangGraph ticket workflow with source checks, review interrupts, and a simulated outbox.
+
 - Bilingual passage retrieval and a read-only status server with MCP discovery.
 
 - Bounded function calling with argument validation and tool observations.

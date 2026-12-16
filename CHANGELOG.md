@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a reviewer-only application page, public GitHub preview and
+  duplicate-safe imports, Odoo and Feishu connection checks, and a
+  tenant-scoped activity log with retention support.
+
 ## 0.3.0-rc.1 - 2026-12-16
 
 - Added a Linux Compose stack with TLS, two app processes, Prometheus

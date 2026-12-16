@@ -645,3 +645,27 @@ th {
     display: none
   }
 }
+
+.integration-log {
+  overflow-x: auto;
+  margin-top: 16px;
+  white-space: nowrap;
+}
+.source-item {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  gap: 12px;
+}
+.source-item > div {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.source-item .text {
+  margin: 4px 0 0;
+}
+
+.connections > div { min-width: 0 }
+@media (min-width: 901px) {
+  .split.connections { grid-template-columns: minmax(290px, 2fr) minmax(0, 3fr) }
+}

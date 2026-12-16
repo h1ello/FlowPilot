@@ -15,12 +15,16 @@ const names = {
   review: '人工审批',
   eval: '评估中心'
 };
+if (document.body.dataset.team==='yes' && document.body.dataset.role==='reviewer') {
+  names.apps='应用接入';
+}
 const paths = [
   'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 8v2m0 4v2',
   'M3 12h4l3-8 4 16 3-8h4',
   'M9 3h6v4H9zM8 5H5v16h14V5h-3M8 14l3 3 5-6',
-  'M4 20h16M6 16v-5m6 5V4m6 12V8'
+  'M4 20h16M6 16v-5m6 5V4m6 12V8',
+  'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 17h7m-3.5-3.5v7'
 ];
 const icon = i => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 const statusNames = {
@@ -83,7 +87,7 @@ function tickets(list) {
 }
 
 function home(pending) {
-  return `<h1>工作概览</h1><p>查看本地工单与 Agent 运行情况，所有发送均为模拟操作。</p>
+  return `<h1>工作概览</h1><p>查看工单与 Agent 运行情况。审批只写入模拟发件箱，飞书发送需另行确认。</p>
   <div class="stats">${stat('工单总数',rows.length,1)}${stat('待审批',pending,3)}${stat('草稿生成率',pct(metrics.success),4)}${stat('平均耗时',metrics.avg_ms==null?'—':(metrics.avg_ms/1000).toFixed(2)+' s',2)}${stat('已记录 Token',metrics.tokens,0)}</div>
   <div class="split"><section class="card"><div class="row heading"><h2>最近工单</h2><a href="#tickets">查看全部 →</a></div>
   ${rows.length?tickets(rows.slice(0,7)):empty('从一条客户诉求开始','用虚构的登录故障体验知识检索、MCP 查询和人工审批，无需 API Key。','<button class="primary" data-sample="登录故障">创建登录故障示例</button>')}</section>
@@ -150,6 +154,32 @@ function report(r) {
   ${r.retrieval?`<section class="card pad"><h2>检索质量 · ${r.retrieval.queries} 条样例</h2><div class="text">Recall@3　${pct(r.retrieval.recall_at_3)}　　MRR　${r.retrieval.mrr.toFixed(3)}　　拒答率　${pct(r.retrieval.abstention_rate)}</div></section>`:''}
   <section class="card report"><table><thead><tr><th>场景</th><th>工具序列</th><th>终态</th><th>结果</th></tr></thead><tbody>${r.results.map(x=>`<tr><td>${esc(x.case)}</td><td>${esc(x.tools.join(' → '))}</td><td>${badge(x.status)}</td><td>${x.success?'通过':'失败 · '+esc(x.reason||'检查轨迹')}</td></tr>`).join('')}</tbody></table></section>`;
 }
+const serviceNames = {github:'GitHub',odoo:'Odoo ERP / CRM',feishu:'飞书'};
+const operationNames = {check:'连接检查',import:'导入工单',lookup:'查询记录',send:'发送群消息'};
+let preview = null;
+function integrations(config) {
+  const descriptions = {
+    github: config.github ? config.github+' · 读取最近更新的 15 条 Issue 和 PR，仅导入标题与编号。' : '由管理员指定一个公开仓库，导入 Issue 与 PR。',
+    odoo: '只读检查销售订单和 CRM 商机权限。工单中使用 SO-15 或 CRM-15 查询内部编号。',
+    feishu: config.feishu ? '目标群 · '+config.feishu.label+'。验证仅获取应用令牌，发送前需单独确认。' : '审批后可将回复发送至指定飞书群。需要企业自建应用。'
+  };
+  const cards = Object.entries(serviceNames).map(([key,name]) => {
+    const event = config.events.find(e => e.service===key && e.operation==='check');
+    const check = event && config[key] ? '上次检查 '+stamp(event.created)+' · '+({ok:'通过',error:'失败',started:'尚无结果'}[event.outcome]) : '';
+    return `<section class="card pad"><div class="row"><h2>${name}</h2><span class="badge ${config[key]?'sent':''}">${config[key]?'已配置':'未配置'}</span></div>
+      <p>${esc(descriptions[key])}</p><div class="items">${config[key]?`<button data-check="${key}" class="${key==='github'?'primary':''}">${key==='github'?'读取仓库动态':'验证连接'}</button>`:'<small>等待管理员配置</small>'}
+      <time>${esc(check)}</time></div></section>`;
+  }).join('');
+  const items = preview?.repository===config.github ? preview.items : null;
+  const feed = items ? `<section class="card pad"><h2>仓库动态</h2><p>导入前请核对标题。不会写回 GitHub，也不会自动调用模型。</p>${items.map((item,i)=>`
+    <div class="row source-item"><div><a target="_blank" rel="noopener noreferrer" href="https://github.com/${config.github}/issues/${item.number}">${item.kind} #${item.number} ↗</a> · ${item.state==='open'?'开放':'已关闭'}
+      <div class="text">${esc(item.title)}</div></div><button data-import="${i}">导入或打开工单</button></div>`).join('')||'<p>仓库中暂无 Issue 或 PR。</p>'}</section>` : '';
+  const history = config.events.map(e=>`<tr><td>${stamp(e.created)}</td><td>${esc(e.actor)}</td><td>${esc(serviceNames[e.service])}</td><td>${esc(operationNames[e.operation])}</td><td>${({ok:'成功',error:'失败',started:'尚无结果'})[e.outcome]}</td></tr>`).join('');
+  return `<h1>应用接入</h1><p>手动检查连接或导入工单。配置与操作记录仅对当前团队审批员可见。</p>
+    <div class="split connections"><div>${cards}</div><div>${feed}<section class="card pad"><h2>最近操作</h2>
+    ${history?`<div class="integration-log"><table><thead><tr><th>时间</th><th>操作人</th><th>应用</th><th>操作</th><th>结果</th></tr></thead><tbody>${history}</tbody></table></div>`:'<p>首次检查后，结果会显示在这里。</p>'}</section></div></div>`;
+}
+
 async function render() {
   const seq = ++version;
   const [route, id] = location.hash.slice(1).split('/'), key = Object.hasOwn(names, route) ? route : 'home';
@@ -160,6 +190,10 @@ async function render() {
   $('#nav').innerHTML = Object.entries(names).map(([k, n], i) => `<a href="#${k}" class="${k===key?'active':''}">${icon(i)}${n}${k==='review'&&pending?`<b>${pending}</b>`:''}</a>`).join('');
   $('#crumb').textContent = '客服工作台　/　' + names[key];
   if (key === 'home') page.innerHTML = home(pending);
+  else if (key === 'apps') {
+    const config=await api('connectors');
+    if (seq===version) page.innerHTML=integrations(config);
+  }
   else if (key === 'eval') {
     const r = metrics.last_eval ? await api('evaluations/' + metrics.last_eval) : null;
     if (seq === version) page.innerHTML = report(r);
@@ -225,6 +259,22 @@ document.addEventListener('click', e => {
       mode,
       confirm_cost: mode === 'live'
     }));
+  }
+  if(d.check){
+    work(async()=>{
+      if(d.check==='github') preview=null;
+      const result=await api('connectors/'+d.check+'/check',{});
+      if(d.check==='github') preview=result;
+    });
+  }
+  if(d.import!==undefined && preview){
+    const item=preview.items[Number(d.import)];
+    if(item && confirm('确认将 '+preview.repository+' #'+item.number+' 导入当前团队？重复导入会打开已有工单。')){
+      work(async()=>{
+        const result=await api('connectors/github/import',{repository:preview.repository,number:item.number,title:item.title});
+        location.hash='runs/'+result.ticket;
+      });
+    }
   }
   if(d.odoo){
     const box=$('#external-result');

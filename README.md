@@ -21,6 +21,14 @@ demo does not require a password. Use a separate team workspace to test roles.
 
 ![FlowPilot workbench with five fictional tickets](docs/images/overview.png)
 
+## Connected applications
+
+Team reviewers can open **应用接入** to check configured services, preview
+public GitHub issues and pull requests, and explicitly import a title as a
+ticket. Imports are deduplicated within the tenant. The activity table
+records the last 30 attempts without provider payloads. See the
+[connection guide](docs/connectors.md) for setup and limitations.
+
 ## Quick start
 
 Run `python -m flowpilot serve` and open http://127.0.0.1:8000 after installation.

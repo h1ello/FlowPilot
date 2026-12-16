@@ -61,6 +61,10 @@ def prune(store: Store, days: int, *, apply: bool = False) -> dict:
                 db.execute("DELETE FROM runs WHERE id=?", args)
                 db.execute("DELETE FROM tickets WHERE id=?", (row["ticket"],))
             db.execute(
+                "DELETE FROM integration_events WHERE created<datetime('now',?)",
+                (cutoff,),
+            )
+            db.execute(
                 "DELETE FROM evaluations WHERE created<datetime('now',?)", (cutoff,)
             )
         return {"applied": apply, "tickets": len(rows), "evaluations": evaluations}

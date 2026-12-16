@@ -7,6 +7,7 @@ outside the repository. Only the server process needs read access. For tenant
 
 ```json
 {
+  "github": {"repository": "h1ello/FlowPilot"},
   "odoo": {
     "origin": "https://odoo.example.com",
     "database": "example",
@@ -20,6 +21,30 @@ outside the repository. Only the server process needs read access. For tenant
   }
 }
 ```
+
+## Application page and GitHub
+
+The reviewer menu **应用接入** distinguishes configured services from
+the result of the last manual check. Configuration changes do not reset
+history. Verify again after rotating credentials. An Odoo check reads only
+the ID field with an impossible ID on both models. A Feishu check requests
+a tenant token without sending a message or testing group permissions.
+
+Choose **读取仓库动态** to call the [GitHub Issues API](https://docs.github.com/en/rest/issues/issues)
+for the latest 15 updated issues and PRs, including closed items. The only
+remote destination is api.github.com. No GitHub token is used. The public
+API can throttle requests. Titles are untrusted content. Inspect the source
+before importing. Only the first 350 title characters, repository, type
+and number enter the ticket. No body, comments or author details are stored.
+An import rechecks the title and repository. Repeat imports open the first
+ticket until retention removes it. No automatic agent run or GitHub write
+occurs. The workflow still uses the existing support knowledge base.
+
+Checks, imports, lookups and send attempts log the actor, action, service,
+time and result in each tenant database. Errors never include raw provider
+responses in the activity table. The UI shows the latest 30 events. Applied
+retention deletes older events at the same cutoff as evaluations. This local
+log is not a tamper-proof compliance archive.
 
 ## Odoo ERP and CRM
 

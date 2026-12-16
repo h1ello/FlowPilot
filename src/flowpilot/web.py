@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from time import monotonic
@@ -41,6 +42,12 @@ class Run(BaseModel):
 
 class Decision(BaseModel):
     action: Literal["approve", "reject", "escalate"]
+
+
+class ImportRequest(BaseModel):
+    repository: str
+    number: int = Field(gt=0, le=2147483647, strict=True)
+    title: str = Field(min_length=1, max_length=350)
 
 
 class Notice(BaseModel):
@@ -203,10 +210,68 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
             settings(Path(folder) if folder else None, request.state.member.tenant)
         )
 
+    @contextmanager
+    def audit(request: Request, service: str, operation: str):
+        store = request.state.store
+        with store.db() as db:
+            event = db.execute(
+                "INSERT INTO integration_events(actor,service,operation,outcome) "
+                "VALUES(?,?,?,'started')",
+                (request.state.member.name, service, operation),
+            ).lastrowid
+        outcome = "error"
+        try:
+            yield
+            outcome = "ok"
+        finally:
+            with store.db() as db:
+                db.execute(
+                    "UPDATE integration_events SET outcome=? WHERE id=?",
+                    (outcome, event),
+                )
+
+    @app.post("/api/connectors/{service}/check")
+    def check_provider(request: Request, service: Literal["odoo", "feishu", "github"]):
+        adapter = business(request)
+        with audit(request, service, "check"):
+            if service == "github":
+                return {
+                    "items": adapter.issues(),
+                    "repository": adapter.config.github.repository,
+                }
+            adapter.check(service)
+            return {"ok": True}
+
+    @app.post("/api/connectors/github/import")
+    def import_issue(request: Request, item: ImportRequest):
+        adapter = business(request)
+        config = adapter.config.github
+        with audit(request, "github", "import"):
+            if not config or config.repository != item.repository:
+                raise Conflict
+            issue = adapter.issues(item.number)[0]
+            if issue["title"] != item.title:
+                raise Conflict
+            ref = f"{config.repository}#{item.number}"
+            ticket = request.state.store.create(
+                f"GitHub {issue['kind']} {ref} · {issue['title']}",
+                source="github:" + ref.lower(),
+            )
+            return {"ticket": ticket}
+
     @app.get("/api/connectors")
     def connectors(request: Request):
         config = business(request).config
+        with request.state.store.db() as db:
+            events = [
+                dict(row)
+                for row in db.execute(
+                    "SELECT * FROM integration_events ORDER BY id DESC LIMIT 30"
+                )
+            ]
         return {
+            "github": config.github.repository if config.github else None,
+            "events": events,
             "odoo": bool(config.odoo),
             "feishu": (
                 {"label": config.feishu.label, "chat_id": config.feishu.chat_id}
@@ -218,15 +283,18 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
     @app.post("/api/tickets/{ticket}/odoo/{reference}")
     def lookup(request: Request, ticket: int, reference: str):
         adapter = business(request)
-        return adapter.lookup(detail(request, ticket)["body"], reference)
+        with audit(request, "odoo", "lookup"):
+            return adapter.lookup(detail(request, ticket)["body"], reference)
 
     @app.post("/api/runs/{run_id}/feishu")
     def notify(request: Request, run_id: str, notice: Notice):
         if not notice.confirm:
             raise HTTPException(422, "需要明确确认发送")
-        return business(request).notify(
-            request.state.store, run_id, request.state.member.name, notice.chat_id
-        )
+        adapter = business(request)
+        with audit(request, "feishu", "send"):
+            return adapter.notify(
+                request.state.store, run_id, request.state.member.name, notice.chat_id
+            )
 
     @app.exception_handler(KeyError)
     async def missing(request, exc):

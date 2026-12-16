@@ -32,8 +32,16 @@ class Feishu(BaseModel):
     label: str = Field(min_length=1, max_length=60)
 
 
+class GitHub(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    repository: str = Field(
+        pattern=r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$"
+    )
+
+
 class Connections(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    github: GitHub | None = None
     odoo: Odoo | None = None
     feishu: Feishu | None = None
 
@@ -68,6 +76,93 @@ class Business:
                 return response.json()
         except (httpx.HTTPError, ValueError, UnicodeError):
             raise ConnectorError("Provider request failed.") from None
+
+    def feishu_token(self) -> str:
+        config = self.config.feishu
+        if not config:
+            raise ConnectorError("Feishu unavailable.")
+        base = "https://open.feishu.cn/open-apis"
+        auth = self.post(
+            base + "/auth/v3/tenant_access_token/internal",
+            json={
+                "app_id": config.app_id,
+                "app_secret": config.secret.get_secret_value(),
+            },
+        )
+        if (
+            not isinstance(auth, dict)
+            or auth.get("code") != 0
+            or not isinstance(auth.get("tenant_access_token"), str)
+            or not auth["tenant_access_token"]
+        ):
+            raise ConnectorError("Feishu authentication failed.")
+        return auth["tenant_access_token"]
+
+    def check(self, service: str) -> None:
+        if service == "feishu":
+            self.feishu_token()
+            return
+        config = self.config.odoo
+        if service != "odoo" or not config:
+            raise ConnectorError("Service unavailable.")
+        for model in ("sale.order", "crm.lead"):
+            result = self.post(
+                f"{config.origin}/json/2/{model}/search_read",
+                headers={
+                    "Authorization": "Bearer " + config.key.get_secret_value(),
+                    "X-Odoo-Database": config.database,
+                },
+                json={"domain": [["id", "=", 0]], "fields": ["id"], "limit": 1},
+            )
+            if result != []:
+                raise ConnectorError("Unexpected Odoo response.")
+
+    def issues(self, number: int | None = None) -> list[dict]:
+        config = self.config.github
+        if not config:
+            raise ConnectorError("GitHub unavailable.")
+        url = f"https://api.github.com/repos/{config.repository}/issues"
+        try:
+            with httpx.Client(
+                transport=self.transport,
+                timeout=12,
+                trust_env=False,
+                follow_redirects=False,
+            ) as client:
+                response = client.get(
+                    f"{url}/{number}" if number else url,
+                    params=None
+                    if number
+                    else {"state": "all", "per_page": 15, "sort": "updated"},
+                )
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.HTTPError, ValueError):
+            raise ConnectorError("GitHub request failed.") from None
+        entries = [data] if number else data
+        if not isinstance(entries, list):
+            raise ConnectorError("Invalid issue list.")
+        items = []
+        for entry in entries:
+            if (
+                not isinstance(entry, dict)
+                or type(entry.get("number")) is not int
+                or entry["number"] < 1
+                or (number and entry["number"] != number)
+                or not isinstance(entry.get("title"), str)
+                or not entry["title"].strip()
+                or entry.get("state") not in ("open", "closed")
+            ):
+                raise ConnectorError("Invalid issue.")
+            items.append(
+                {
+                    "number": entry["number"],
+                    "title": entry["title"][:350],
+                    "state": entry["state"],
+                    "kind": "PR" if "pull_request" in entry else "Issue",
+                }
+            )
+        return items
 
     def lookup(self, body: str, reference: str) -> dict:
         config = self.config.odoo
@@ -126,25 +221,12 @@ class Business:
         base = "https://open.feishu.cn/open-apis"
         status = "failed"
         try:
-            auth = self.post(
-                base + "/auth/v3/tenant_access_token/internal",
-                json={
-                    "app_id": config.app_id,
-                    "app_secret": config.secret.get_secret_value(),
-                },
-            )
-            if (
-                not isinstance(auth, dict)
-                or auth.get("code") != 0
-                or not isinstance(auth.get("tenant_access_token"), str)
-                or not auth["tenant_access_token"]
-            ):
-                raise ConnectorError("Feishu authentication failed.")
+            token = self.feishu_token()
             status = "unknown"
             result = self.post(
                 base + "/im/v1/messages",
                 params={"receive_id_type": "chat_id"},
-                headers={"Authorization": "Bearer " + auth["tenant_access_token"]},
+                headers={"Authorization": "Bearer " + token},
                 json={
                     "receive_id": config.chat_id,
                     "msg_type": "text",

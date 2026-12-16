@@ -19,6 +19,12 @@ from flowpilot.support import DemoModel, TicketRun
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tickets(
  id INTEGER PRIMARY KEY, body TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS imports(
+ source TEXT PRIMARY KEY,
+ ticket INTEGER UNIQUE REFERENCES tickets(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS integration_events(
+ id INTEGER PRIMARY KEY, actor TEXT, service TEXT, operation TEXT,
+ outcome TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS sequence(
  name TEXT PRIMARY KEY, last_id INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS runs(
@@ -93,16 +99,26 @@ class Store:
         ) as db:
             yield TicketRun(model, checkpointer=SqliteSaver(db), thread_id=run_id)
 
-    def create(self, body: str) -> int:
+    def create(self, body: str, *, source: str | None = None) -> int:
         if not 1 <= len(body.strip()) <= 500:
             raise ValueError("Invalid ticket length.")
         with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if source:
+                match = db.execute(
+                    "SELECT ticket FROM imports WHERE source=?", (source,)
+                ).fetchone()
+                if match:
+                    return match[0]
             db.execute("UPDATE sequence SET last_id=last_id+1 WHERE name='tickets'")
-            return db.execute(
+            ticket = db.execute(
                 "INSERT INTO tickets(id,body) SELECT last_id,? FROM sequence "
                 "WHERE name='tickets'",
                 (redact(body.strip()),),
             ).lastrowid
+            if source:
+                db.execute("INSERT INTO imports VALUES(?,?)", (source, ticket))
+            return ticket
 
     def tickets(self, ticket: int | None = None) -> list[dict]:
         with self.db() as db:

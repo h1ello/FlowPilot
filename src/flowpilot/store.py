@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS runs(
  id TEXT PRIMARY KEY, ticket INTEGER UNIQUE REFERENCES tickets(id), mode TEXT,
  status TEXT, draft TEXT DEFAULT '', trace TEXT DEFAULT '[]', usage TEXT DEFAULT '[]',
  elapsed_ms INTEGER, error TEXT, started TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS runs_status ON runs(status);
 CREATE TABLE IF NOT EXISTS decisions(
  run TEXT PRIMARY KEY REFERENCES runs(id), action TEXT,
  decided TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -39,6 +40,13 @@ CREATE TABLE IF NOT EXISTS notices(
  run TEXT PRIMARY KEY REFERENCES runs(id), reviewer TEXT,nonce TEXT UNIQUE,
  destination TEXT,status TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
 """
+
+
+QUEUE_LIMIT = 128
+
+
+class QueueFull(Exception):
+    """The tenant queue is at capacity."""
 
 
 class Conflict(Exception):
@@ -133,18 +141,55 @@ class Store:
                 "trace": json.loads(row["trace"]),
             }
 
-    def start(self, ticket: int, live: bool = False) -> dict:
+    def start(self, ticket: int, live: bool = False, *, queued: bool = False) -> dict:
         rows = self.tickets(ticket)
         if not rows:
             raise KeyError(ticket)
         run_id = uuid4().hex
         with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if (
+                queued
+                and db.execute(
+                    "SELECT count(*) FROM runs WHERE status='queued'"
+                ).fetchone()[0]
+                >= QUEUE_LIMIT
+            ):
+                raise QueueFull
             if not db.execute(
                 "INSERT OR IGNORE INTO runs(id,ticket,mode,status,lease_until) "
-                "VALUES(?,?,?,'running',?)",
-                (run_id, ticket, "live" if live else "offline", time() + 900),
+                "VALUES(?,?,?,?,?)",
+                (
+                    run_id,
+                    ticket,
+                    "live" if live else "offline",
+                    "queued" if queued else "running",
+                    None if queued else time() + 900,
+                ),
             ).rowcount:
                 raise Conflict
+        if queued:
+            return self.get(run_id)
+        return self._execute(run_id, rows[0]["body"], live)
+
+    def work_one(self) -> dict | None:
+        with self.db() as db:
+            row = db.execute(
+                "SELECT r.id,r.mode,t.body FROM runs r JOIN tickets t ON t.id=r.ticket "
+                "WHERE r.status='queued' ORDER BY r.rowid LIMIT 1"
+            ).fetchone()
+            if (
+                not row
+                or not db.execute(
+                    "UPDATE runs SET status='running',lease_until=? "
+                    "WHERE id=? AND status='queued'",
+                    (time() + 900, row["id"]),
+                ).rowcount
+            ):
+                return None
+        return self._execute(row["id"], row["body"], row["mode"] == "live")
+
+    def _execute(self, run_id: str, body: str, live: bool) -> dict:
         start = perf_counter()
         model = None
         error = None
@@ -152,7 +197,7 @@ class Store:
         try:
             with LLMClient.live() if live else nullcontext(DemoModel()) as model:
                 with self.graph(run_id, model) as graph:
-                    state = graph.start(rows[0]["body"])
+                    state = graph.start(body)
             status = state["status"]
         except Exception as exc:
             error = type(exc).__name__

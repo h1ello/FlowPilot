@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added durable queue workers, admission limits, private Prometheus metrics
+  and a repeatable offline concurrency exercise.
+
 - Added tenant-specific Odoo 19 read operations and explicit post-approval
   Feishu delivery. Both adapters are disabled unless configured.
 

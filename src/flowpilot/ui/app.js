@@ -25,6 +25,7 @@ const paths = [
 const icon = i => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 const statusNames = {
   new: '未运行',
+  queued: '排队中',
   running: '运行中',
   pending: '待审批',
   sent: '已模拟发送',
@@ -59,6 +60,7 @@ async function api(path, body) {
   const response = await fetch('/api/' + path, body === undefined ? {} : {
     method: 'POST',
     headers: {
+      ...(path.endsWith('/run') ? {Prefer:'respond-async'} : {}),
       'Content-Type': 'application/json',
       'X-CSRF-Token': $('meta[name=csrf]').content
     },
@@ -133,7 +135,7 @@ function detail(t, r, config) {
   const start = `<h2>启动 Agent</h2><p>离线模式不会向模型服务发送内容。真实模式会发送工单与检索结果，可能产生费用。</p><div class="items"><select id="mode" aria-label="模型模式"><option value="offline">离线演示</option><option value="live">真实模型 · 计费</option></select><button class="primary" data-run="${t.id}">开始执行</button></div>`;
   const decision = `<div class="items" data-review="${esc(r?.id)}"><button class="primary" data-action="approve">批准并模拟发送</button><button data-action="reject">拒绝</button><button data-action="escalate">转人工</button></div>`;
   return `<div class="row"><h1>工单 #${String(t.id).padStart(4,'0')}</h1>${badge(t.status)}</div><div class="split"><div><section class="card pad"><h2>客户诉求</h2><div class="text">${esc(t.body)}</div><small>${stamp(t.created)} · ${t.mode==='live'?'真实模型':t.mode?'离线演示':'尚未执行'}</small></section>
-  <section class="card pad">${!r?start:`<h2>回复草稿</h2>${r.draft?`<div class="draft text">${esc(r.draft)}</div>`:`<p>${esc(r.error||({running:'正在执行，请刷新查看',limit:'已停止重复调用',escalated:'依据不足，需人工核实。未发送回复。'}[r.status]))}</p>`}
+  <section class="card pad">${!r?start:`<h2>回复草稿</h2>${r.draft?`<div class="draft text">${esc(r.draft)}</div>`:`<p>${esc(r.error||({queued:'已排队，稍后自动更新',running:'正在执行，稍后自动更新',limit:'已停止重复调用',escalated:'依据不足，需人工核实。未发送回复。'}[r.status]))}</p>`}
   ${r.status==='pending'?(document.body.dataset.role==='reviewer'?decision:'<p>等待审批员处理</p>'):''}
   ${r.attempts!=null?`<p>模拟接收端 · ${r.delivered?'已确认 '+stamp(r.delivered):'等待投递确认'} · 尝试 ${r.attempts} 次</p>`:''}
   ${r.action?`<p>审批记录 · ${esc(r.reviewer||'历史记录')} · ${stamp(r.decided)} · ${esc({approve:'已批准，加入模拟发件箱',reject:'已拒绝，未发送',escalate:'已创建模拟升级工单'}[r.action])}</p>`:''}`}</section>${enterprise(t,r,config)}</div>
@@ -171,6 +173,11 @@ async function render() {
     const config = document.body.dataset.team==='yes' && document.body.dataset.role==='reviewer'
       ? await api('connectors').catch(e=>{notify(e.message);return {}}):{};
     if (seq === version) page.innerHTML = detail(t, r, config);
+    if (['queued','running'].includes(r?.status)) {
+      setTimeout(() => {
+        if (seq === version) render().catch(e => notify(e.message));
+      }, 1500);
+    }
   } else list(key);
 }
 async function work(fn) {

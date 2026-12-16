@@ -1,17 +1,20 @@
-"""Local-only ticket review and evaluation endpoints."""
+"""Authenticated team and local ticket review and evaluation endpoints."""
 
 import hmac
 import json
 import os
+import re
 import secrets
 from functools import lru_cache
 from pathlib import Path
+from time import monotonic
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field, StrictBool
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -21,7 +24,8 @@ from flowpilot.connectors import Business, ConnectorError, settings
 from flowpilot.delivery import recover
 from flowpilot.evaluation import timed_report
 from flowpilot.identity import Principal, authenticate, tenant_dir
-from flowpilot.store import Conflict, Store
+from flowpilot.runtime import Runtime
+from flowpilot.store import Conflict, QueueFull, Store
 
 UI = Path(__file__).with_name("ui")
 
@@ -45,13 +49,23 @@ class Notice(BaseModel):
 
 
 def create_app(root: Path, *, team: bool = False) -> FastAPI:
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     team = team or (root / "members.db").exists()
     if team and not (root / "members.db").is_file():
         raise ValueError("Missing team registry.")
     if root.parent.name == "tenants" and root.name.startswith("org-"):
         raise ValueError("Start team mode from the parent workspace.")
+    host = os.getenv("FLOWPILOT_PUBLIC_HOST")
     seed = secrets.token_bytes(32)
+    hosts = ["localhost", "127.0.0.1"]
+    if host:
+        if not team or not re.fullmatch(
+            r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}", host
+        ):
+            raise ValueError("Public mode requires a team registry and DNS name.")
+        seed = Path(os.environ["FLOWPILOT_CSRF_KEY_FILE"]).read_bytes().strip()
+        if len(seed) < 32:
+            raise ValueError("Missing strong CSRF key.")
+        hosts.append(host)
     folder = os.getenv("FLOWPILOT_CONNECTORS_DIR") if team else None
 
     @lru_cache(maxsize=64)
@@ -60,15 +74,35 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
         recover(store)
         return store
 
+    runtime = Runtime(root, team, workspace)
+    app = FastAPI(
+        docs_url=None, redoc_url=None, openapi_url=None, lifespan=runtime.lifespan
+    )
+    app.state.runtime = runtime
     template = Environment(loader=FileSystemLoader(UI), autoescape=True).get_template(
         "index.html"
     )
     app.mount("/assets", StaticFiles(directory=UI), name="assets")
 
+    failures: dict[str, int] = {}
+    reset_at = monotonic() + 60
+
     @app.middleware("http")
     async def protect(request: Request, call_next):
+        nonlocal reset_at
         member = Principal("local", "demo", "reviewer")
         if team:
+            ip = request.client.host if request.client else "unknown"
+            attempt = host and request.headers.get("authorization")
+            if attempt:
+                if monotonic() >= reset_at:
+                    failures.clear()
+                    reset_at = monotonic() + 60
+                if failures.get(ip, 0) >= 12 or len(failures) >= 10000:
+                    return JSONResponse(
+                        {"detail": "登录过于频繁"}, 429, headers={"Retry-After": "60"}
+                    )
+                failures[ip] = failures.get(ip, 0) + 1
             member = await run_in_threadpool(
                 authenticate, root, request.headers.get("authorization", "")
             )
@@ -81,6 +115,10 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
                         "Cache-Control": "no-store",
                     },
                 )
+            if attempt and ip in failures:
+                failures[ip] -= 1
+                if not failures[ip]:
+                    del failures[ip]
         token = hmac.digest(
             seed, f"{member.tenant}:{member.name}:{member.role}".encode(), "sha256"
         ).hex()
@@ -102,7 +140,51 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
         response.headers["Cache-Control"] = "no-store"
         return response
 
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+    @app.middleware("http")
+    async def admission(request: Request, call_next):
+        path = request.url.path
+        if path in {"/metrics", "/healthz", "/readyz"}:
+            if request.url.hostname not in {"localhost", "127.0.0.1"} or (
+                not request.client or request.client.host not in {"127.0.0.1", "::1"}
+            ):
+                return Response(status_code=404)
+            if path == "/metrics":
+                return Response(
+                    generate_latest(runtime.registry), media_type=CONTENT_TYPE_LATEST
+                )
+            if path == "/readyz" and (
+                any(t.done() for t in app.state.workers)
+                or not await run_in_threadpool(runtime.check)
+            ):
+                return Response(status_code=503)
+            return Response("ok")
+        if host and (request.url.hostname != host or request.url.scheme != "https"):
+            return Response(status_code=403)
+        if runtime.inflight >= 128:
+            runtime.http.labels("503").observe(0)
+            return JSONResponse(
+                {"detail": "服务繁忙"}, 503, headers={"Retry-After": "2"}
+            )
+        runtime.inflight += 1
+        runtime.active.inc()
+        start = monotonic()
+        code = "500"
+        try:
+            response = await call_next(request)
+            code = str(response.status_code)
+            return response
+        finally:
+            runtime.inflight -= 1
+            runtime.active.dec()
+            runtime.http.labels(code).observe(monotonic() - start)
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+
+    @app.exception_handler(QueueFull)
+    async def full(request, exc):
+        return JSONResponse(
+            {"detail": "工单队列已满"}, 429, headers={"Retry-After": "5"}
+        )
 
     @app.exception_handler(Conflict)
     async def conflict(request, exc):
@@ -185,6 +267,10 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
         store = request.state.store
         if options.mode == "live" and not options.confirm_cost:
             raise HTTPException(422, "请确认真实模型调用费用")
+        if host or request.headers.get("prefer") == "respond-async":
+            return JSONResponse(
+                store.start(ticket, options.mode == "live", queued=True), 202
+            )
         return store.start(ticket, options.mode == "live")
 
     @app.get("/api/runs/{run_id}")

@@ -164,7 +164,16 @@ The browser uses HTTP Basic on loopback. A registry automatically enables
 authentication on startup. Each tenant gets separate databases. Only reviewers
 may decide. Use separate browser profiles for separate identities. Running
 `member` again rotates a password or changes a role within the same tenant.
-The original local demo remains separate. Never expose this service publicly.
+Keep the demo on loopback. The browser requests asynchronous execution
+with `Prefer: respond-async`. Poll the returned run ID until the status leaves
+`queued` or `running`. Each tenant can queue 128 runs. Two workers per
+process claim tasks from SQLite. A full queue returns HTTP 429 and a busy
+process returns 503. Both provide Retry-After. Existing local synchronous
+clients can omit the header.
+
+Run `python scripts/load_test.py` for the [loopback workload](docs/results/load.json).
+It checks 32 offline jobs and 640 reads in batches of 64, without TLS or
+external services. These measurements do not predict production capacity.
 
 ### Recover and retain
 

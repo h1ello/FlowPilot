@@ -9,6 +9,7 @@ import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,11 @@ def provision(root: Path, member: Principal, password: str) -> None:
             raise ValueError("Username already belongs to another tenant.")
 
 
+_cache_key = secrets.token_bytes(32)
+_verified: set[bytes] = set()
+_lock = Lock()
+
+
 def authenticate(root: Path, header: str) -> Principal | None:
     scheme, _, encoded = header.partition(" ")
     if scheme.lower() != "basic" or len(encoded) > 2048:
@@ -61,7 +67,21 @@ def authenticate(root: Path, header: str) -> Principal | None:
         row = db.execute(
             "SELECT tenant,role,salt,digest FROM members WHERE name=?", (name,)
         ).fetchone()
+    # Bind a successful verification to the current database credential.
+    # A role change or password rotation always reads the new row first.
+    fingerprint = (
+        hmac.digest(_cache_key, encoded.encode() + row[2] + row[3], "sha256")
+        if row
+        else None
+    )
+    with _lock:
+        if fingerprint in _verified:
+            return Principal(row[0], name, row[1])
     actual = _derive(password, row[2] if row else bytes(16))
     if row and hmac.compare_digest(actual, row[3]):
+        with _lock:
+            if len(_verified) >= 1024:
+                _verified.clear()
+            _verified.add(fingerprint)
         return Principal(row[0], name, row[1])
     return None

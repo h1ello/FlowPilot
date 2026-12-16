@@ -35,6 +35,9 @@ CREATE TABLE IF NOT EXISTS dispatch(
  attempts INTEGER DEFAULT 0, completed TEXT);
 CREATE TABLE IF NOT EXISTS evaluations(
  id INTEGER PRIMARY KEY, report TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS notices(
+ run TEXT PRIMARY KEY REFERENCES runs(id), reviewer TEXT,nonce TEXT UNIQUE,
+ destination TEXT,status TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
 """
 
 
@@ -112,10 +115,12 @@ class Store:
             row = db.execute(
                 """
                 SELECT r.*, t.body, d.action, d.decided, d.reviewer, o.kind,
-                    j.completed delivered, j.attempts FROM runs r
+                    j.completed delivered, j.attempts,
+                    n.status notice,n.destination,n.reviewer notified_by FROM runs r
                 JOIN tickets t ON r.ticket=t.id
                 LEFT JOIN decisions d ON d.run=r.id LEFT JOIN outbox o ON o.run=r.id
                 LEFT JOIN dispatch j ON j.run=r.id
+                LEFT JOIN notices n ON n.run=r.id
                 WHERE r.id=?
             """,
                 (run_id,),

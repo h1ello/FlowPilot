@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added tenant-specific Odoo 19 read operations and explicit post-approval
+  Feishu delivery. Both adapters are disabled unless configured.
+
 - Added local latent semantic vectors, hybrid ranking and comparative evaluation.
 
 ## 0.2.0 - 2026-12-16

@@ -2,6 +2,7 @@
 
 import hmac
 import json
+import os
 import secrets
 from functools import lru_cache
 from pathlib import Path
@@ -16,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from flowpilot.agent import ToolError
+from flowpilot.connectors import Business, ConnectorError, settings
 from flowpilot.delivery import recover
 from flowpilot.evaluation import timed_report
 from flowpilot.identity import Principal, authenticate, tenant_dir
@@ -37,6 +39,11 @@ class Decision(BaseModel):
     action: Literal["approve", "reject", "escalate"]
 
 
+class Notice(BaseModel):
+    confirm: StrictBool
+    chat_id: str
+
+
 def create_app(root: Path, *, team: bool = False) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     team = team or (root / "members.db").exists()
@@ -45,6 +52,7 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
     if root.parent.name == "tenants" and root.name.startswith("org-"):
         raise ValueError("Start team mode from the parent workspace.")
     seed = secrets.token_bytes(32)
+    folder = os.getenv("FLOWPILOT_CONNECTORS_DIR") if team else None
 
     @lru_cache(maxsize=64)
     def workspace(tenant: str) -> Store:
@@ -99,6 +107,44 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
     @app.exception_handler(Conflict)
     async def conflict(request, exc):
         return JSONResponse({"detail": "记录已处理，请刷新页面"}, 409)
+
+    @app.exception_handler(ConnectorError)
+    async def connector_error(request, exc):
+        return JSONResponse(
+            {"detail": "企业接口未确认操作，请核对配置和服务端记录"}, 502
+        )
+
+    def business(request: Request) -> Business:
+        if not team or request.state.member.role != "reviewer":
+            raise HTTPException(403, "需要团队审批员身份")
+        return Business(
+            settings(Path(folder) if folder else None, request.state.member.tenant)
+        )
+
+    @app.get("/api/connectors")
+    def connectors(request: Request):
+        config = business(request).config
+        return {
+            "odoo": bool(config.odoo),
+            "feishu": (
+                {"label": config.feishu.label, "chat_id": config.feishu.chat_id}
+                if config.feishu
+                else None
+            ),
+        }
+
+    @app.post("/api/tickets/{ticket}/odoo/{reference}")
+    def lookup(request: Request, ticket: int, reference: str):
+        adapter = business(request)
+        return adapter.lookup(detail(request, ticket)["body"], reference)
+
+    @app.post("/api/runs/{run_id}/feishu")
+    def notify(request: Request, run_id: str, notice: Notice):
+        if not notice.confirm:
+            raise HTTPException(422, "需要明确确认发送")
+        return business(request).notify(
+            request.state.store, run_id, request.state.member.name, notice.chat_id
+        )
 
     @app.exception_handler(KeyError)
     async def missing(request, exc):

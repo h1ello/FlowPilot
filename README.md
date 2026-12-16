@@ -3,7 +3,9 @@
 **Reliable AI Agent for Business Automation**
 
 FlowPilot turns a support ticket into a cited reply for human review.
-The default demo runs locally without an API key. All delivery is simulated.
+The default demo runs locally without an API key. Approval writes to a
+simulated outbox. An explicitly configured team reviewer can separately send
+the approved text to Feishu. See [business connections](docs/connectors.md).
 
 Version 0.2 adds [team review](#optional-local-team-workspace),
 tenant isolation, leased dispatch, and retention controls. The single-user

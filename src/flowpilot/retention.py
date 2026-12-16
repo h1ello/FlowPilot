@@ -20,12 +20,15 @@ def prune(store: Store, days: int, *, apply: bool = False) -> dict:
             SELECT r.id,r.ticket FROM runs r
             LEFT JOIN decisions d ON r.id=d.run
             LEFT JOIN dispatch j ON r.id=j.run
+            LEFT JOIN notices n ON r.id=n.run
             WHERE r.status IN ('sent','rejected','escalated','failed','limit')
+            AND (n.run IS NULL OR (n.status IN ('delivered','failed')
+                AND n.created<datetime('now',?)))
             AND (j.run IS NULL OR j.completed IS NOT NULL)
             AND max(r.started,coalesce(d.decided,r.started),
                     coalesce(j.completed,r.started))<datetime('now',?)
         """,
-            (cutoff,),
+            (cutoff, cutoff),
         ).fetchall()
         evaluations = db.execute(
             "SELECT count(*) FROM evaluations WHERE created<datetime('now',?)",
@@ -53,7 +56,7 @@ def prune(store: Store, days: int, *, apply: bool = False) -> dict:
                                received=NULL WHERE run=?""",
                         args,
                     )
-                for table in ("dispatch", "outbox", "decisions"):
+                for table in ("notices", "dispatch", "outbox", "decisions"):
                     db.execute(f"DELETE FROM {table} WHERE run=?", args)
                 db.execute("DELETE FROM runs WHERE id=?", args)
                 db.execute("DELETE FROM tickets WHERE id=?", (row["ticket"],))

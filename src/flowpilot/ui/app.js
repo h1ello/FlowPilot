@@ -119,14 +119,24 @@ function trace(run) {
   }).join('');
 }
 
-function detail(t, r) {
+function enterprise(t,r,config){
+  const refs=config.odoo?[...new Set(t.body.match(/(?<![A-Za-z0-9_-])(?:SO|CRM)-[1-9][0-9]{0,8}(?![A-Za-z0-9_-])/g)||[])]:[];
+  const lookup=refs.map(ref=>`<button data-odoo="${ref}" data-ticket="${t.id}">查询 ${ref}</button>`).join('');
+  const chat=config.feishu;
+  const notify=r?.notice?`<p>飞书 · ${esc(r.destination)} · ${esc(r.notice)} · ${esc(r.notified_by)}</p>`:
+      chat && r?.action==='approve'?`<button data-notify="${r.id}" data-chat="${esc(chat.chat_id)}" data-label="${esc(chat.label)}">发送已审批回复到飞书 · ${esc(chat.label)}</button>`:'';
+  if(!lookup&&!notify)return '';
+  return `<section class="card pad"><h2>企业连接器 · 真实环境</h2><div class="items gap">${lookup}${notify}</div><div class="text" id="external-result"></div></section>`;
+}
+
+function detail(t, r, config) {
   const start = `<h2>启动 Agent</h2><p>离线模式不会向模型服务发送内容。真实模式会发送工单与检索结果，可能产生费用。</p><div class="items"><select id="mode" aria-label="模型模式"><option value="offline">离线演示</option><option value="live">真实模型 · 计费</option></select><button class="primary" data-run="${t.id}">开始执行</button></div>`;
   const decision = `<div class="items" data-review="${esc(r?.id)}"><button class="primary" data-action="approve">批准并模拟发送</button><button data-action="reject">拒绝</button><button data-action="escalate">转人工</button></div>`;
   return `<div class="row"><h1>工单 #${String(t.id).padStart(4,'0')}</h1>${badge(t.status)}</div><div class="split"><div><section class="card pad"><h2>客户诉求</h2><div class="text">${esc(t.body)}</div><small>${stamp(t.created)} · ${t.mode==='live'?'真实模型':t.mode?'离线演示':'尚未执行'}</small></section>
   <section class="card pad">${!r?start:`<h2>回复草稿</h2>${r.draft?`<div class="draft text">${esc(r.draft)}</div>`:`<p>${esc(r.error||({running:'正在执行，请刷新查看',limit:'已停止重复调用',escalated:'依据不足，需人工核实。未发送回复。'}[r.status]))}</p>`}
   ${r.status==='pending'?(document.body.dataset.role==='reviewer'?decision:'<p>等待审批员处理</p>'):''}
   ${r.attempts!=null?`<p>模拟接收端 · ${r.delivered?'已确认 '+stamp(r.delivered):'等待投递确认'} · 尝试 ${r.attempts} 次</p>`:''}
-  ${r.action?`<p>审批记录 · ${esc(r.reviewer||'历史记录')} · ${stamp(r.decided)} · ${esc({approve:'已批准，加入模拟发件箱',reject:'已拒绝，未发送',escalate:'已创建模拟升级工单'}[r.action])}</p>`:''}`}</section></div>
+  ${r.action?`<p>审批记录 · ${esc(r.reviewer||'历史记录')} · ${stamp(r.decided)} · ${esc({approve:'已批准，加入模拟发件箱',reject:'已拒绝，未发送',escalate:'已创建模拟升级工单'}[r.action])}</p>`:''}`}</section>${enterprise(t,r,config)}</div>
   <section class="card pad"><div class="row"><h2>执行轨迹</h2><small>${r?.elapsed_ms!=null?r.elapsed_ms+' ms':'未完成'}</small></div>
   <div class="gap">${r?trace(r):'<p>启动后展示工具参数和引用原文。</p>'}</div></section></div>`;
 }
@@ -158,7 +168,9 @@ async function render() {
       return;
     }
     const r = t.run_id ? await api('runs/' + t.run_id) : null;
-    if (seq === version) page.innerHTML = detail(t, r);
+    const config = document.body.dataset.team==='yes' && document.body.dataset.role==='reviewer'
+      ? await api('connectors').catch(e=>{notify(e.message);return {}}):{};
+    if (seq === version) page.innerHTML = detail(t, r, config);
   } else list(key);
 }
 async function work(fn) {
@@ -206,6 +218,16 @@ document.addEventListener('click', e => {
       mode,
       confirm_cost: mode === 'live'
     }));
+  }
+  if(d.odoo){
+    const box=$('#external-result');
+    box.textContent='正在查询…';
+    api('tickets/'+d.ticket+'/odoo/'+d.odoo,{}).then(data=>{
+      box.textContent=data.reference+' · '+data.status;
+    }).catch(e=>box.textContent=e.message);
+  }
+  if(d.notify && confirm('将已审批的回复真实发送到飞书群 '+d.label+' ('+d.chat+')。确认发送？')){
+    work(()=>api('runs/'+d.notify+'/feishu',{confirm:true,chat_id:d.chat}));
   }
   if (d.action) {
     const id = b.closest('[data-review]').dataset.review;

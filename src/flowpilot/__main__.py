@@ -1,6 +1,7 @@
 """Run the installation check or review a fictional ticket."""
 
 import argparse
+import json
 import sys
 from contextlib import nullcontext
 
@@ -8,6 +9,7 @@ from contextlib import nullcontext
 def main() -> None:
     parser = argparse.ArgumentParser(prog="flowpilot")
     commands = parser.add_subparsers(dest="command")
+    commands.add_parser("eval", help="Run offline workflow regression cases")
     demo = commands.add_parser("demo", help="Review a fictional support reply")
     demo.add_argument("--ticket", default="30 名员工无法登录系统，已影响正常办公。")
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
@@ -15,6 +17,14 @@ def main() -> None:
     args = parser.parse_args()
     if args.command is None:
         print("FlowPilot 启动成功了✌️ ✌️ ✌️")
+        return
+    if args.command == "eval":
+        from flowpilot.evaluation import evaluate
+
+        report = evaluate()
+        print(json.dumps(report, indent=2))
+        if report["passed"] != report["cases"]:
+            raise SystemExit(1)
         return
 
     from flowpilot.llm.client import LLMClient

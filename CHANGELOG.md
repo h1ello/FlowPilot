@@ -11,6 +11,8 @@
 
 ### Added
 
+- Offline regression report for task success, tool selection and approval violations.
+
 - LangGraph ticket workflow with source checks, review interrupts, and a simulated outbox.
 
 - Bilingual passage retrieval and a read-only status server with MCP discovery.

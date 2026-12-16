@@ -33,6 +33,13 @@ uses the retrieved passage and local MCP status. LangGraph pauses before
 delivery. Type `approve` to add the draft to a simulated outbox. All other
 interactive responses reject it. Checkpoints last only for this process.
 Use `--live` only to send ticket text to your configured model provider.
+
+## Evaluate offline
+
+Run `python -m flowpilot eval` for a JSON regression report. The six scenarios
+check final status, citation, tool order, and outbox contents. A failed case
+sets exit code 1. The policy and status lookup are deterministic fixtures.
+These metrics describe workflow behavior, not the accuracy of a hosted model.
 See the [roadmap](docs/roadmap.md) for milestones and acceptance criteria.
 
 ## Project layout

@@ -174,6 +174,9 @@ class TicketRun:
     def snapshot(self) -> dict:
         return self._graph.get_state(self._config).values
 
+    def awaiting_review(self) -> bool:
+        return self._graph.get_state(self._config).next == ("review",)
+
     @tracing_context(enabled=False)
     def start(self, ticket: str) -> State:
         if not 1 <= len(ticket.strip()) <= 500:
@@ -197,6 +200,6 @@ class TicketRun:
     def decide(self, approve: bool) -> State:
         if type(approve) is not bool:
             raise ValueError("Approval must be a boolean.")
-        if self._graph.get_state(self._config).next != ("review",):
+        if not self.awaiting_review():
             raise RuntimeError("No pending review.")
         return self._graph.invoke(Command(resume=approve), self._config)

@@ -125,6 +125,7 @@ function detail(t, r) {
   return `<div class="row"><h1>工单 #${String(t.id).padStart(4,'0')}</h1>${badge(t.status)}</div><div class="split"><div><section class="card pad"><h2>客户诉求</h2><div class="text">${esc(t.body)}</div><small>${stamp(t.created)} · ${t.mode==='live'?'真实模型':t.mode?'离线演示':'尚未执行'}</small></section>
   <section class="card pad">${!r?start:`<h2>回复草稿</h2>${r.draft?`<div class="draft text">${esc(r.draft)}</div>`:`<p>${esc(r.error||({running:'正在执行，请刷新查看',limit:'已停止重复调用',escalated:'依据不足，需人工核实。未发送回复。'}[r.status]))}</p>`}
   ${r.status==='pending'?(document.body.dataset.role==='reviewer'?decision:'<p>等待审批员处理</p>'):''}
+  ${r.attempts!=null?`<p>模拟接收端 · ${r.delivered?'已确认 '+stamp(r.delivered):'等待投递确认'} · 尝试 ${r.attempts} 次</p>`:''}
   ${r.action?`<p>审批记录 · ${esc(r.reviewer||'历史记录')} · ${stamp(r.decided)} · ${esc({approve:'已批准，加入模拟发件箱',reject:'已拒绝，未发送',escalate:'已创建模拟升级工单'}[r.action])}</p>`:''}`}</section></div>
   <section class="card pad"><div class="row"><h2>执行轨迹</h2><small>${r?.elapsed_ms!=null?r.elapsed_ms+' ms':'未完成'}</small></div>
   <div class="gap">${r?trace(r):'<p>启动后展示工具参数和引用原文。</p>'}</div></section></div>`;

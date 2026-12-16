@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from flowpilot.agent import ToolError
+from flowpilot.delivery import recover
 from flowpilot.evaluation import timed_report
 from flowpilot.identity import Principal, authenticate, tenant_dir
 from flowpilot.store import Conflict, Store
@@ -47,7 +48,9 @@ def create_app(root: Path, *, team: bool = False) -> FastAPI:
 
     @lru_cache(maxsize=64)
     def workspace(tenant: str) -> Store:
-        return Store(tenant_dir(root, tenant) if team else root)
+        store = Store(tenant_dir(root, tenant) if team else root)
+        recover(store)
+        return store
 
     template = Environment(loader=FileSystemLoader(UI), autoescape=True).get_template(
         "index.html"

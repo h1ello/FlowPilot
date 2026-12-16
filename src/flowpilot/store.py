@@ -4,12 +4,13 @@ import json
 import sqlite3
 from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, time
 from uuid import uuid4
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from flowpilot.agent import StepLimitError
+from flowpilot.delivery import dispatch
 from flowpilot.llm.client import LLMClient
 from flowpilot.privacy import clean, redact
 from flowpilot.status import create_escalation
@@ -18,6 +19,8 @@ from flowpilot.support import DemoModel, TicketRun
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tickets(
  id INTEGER PRIMARY KEY, body TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS sequence(
+ name TEXT PRIMARY KEY, last_id INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS runs(
  id TEXT PRIMARY KEY, ticket INTEGER UNIQUE REFERENCES tickets(id), mode TEXT,
  status TEXT, draft TEXT DEFAULT '', trace TEXT DEFAULT '[]', usage TEXT DEFAULT '[]',
@@ -27,6 +30,9 @@ CREATE TABLE IF NOT EXISTS decisions(
  decided TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS outbox(
  run TEXT PRIMARY KEY REFERENCES runs(id), kind TEXT, body TEXT);
+CREATE TABLE IF NOT EXISTS dispatch(
+ run TEXT PRIMARY KEY REFERENCES outbox(run), lease TEXT, expires REAL DEFAULT 0,
+ attempts INTEGER DEFAULT 0, completed TEXT);
 CREATE TABLE IF NOT EXISTS evaluations(
  id INTEGER PRIMARY KEY, report TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
 """
@@ -47,10 +53,17 @@ class Store:
         with self.db() as db:
             db.executescript(SCHEMA)
             db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT OR IGNORE INTO sequence
+                        SELECT 'tickets',coalesce(max(id),0) FROM tickets""")
             if "reviewer" not in {
                 r["name"] for r in db.execute("PRAGMA table_info(decisions)")
             }:
                 db.execute("ALTER TABLE decisions ADD COLUMN reviewer TEXT")
+            if "lease_until" not in {
+                r["name"] for r in db.execute("PRAGMA table_info(runs)")
+            }:
+                db.execute("ALTER TABLE runs ADD COLUMN lease_until REAL")
+                db.execute("UPDATE runs SET lease_until=0 WHERE status='running'")
 
     @contextmanager
     def db(self):
@@ -73,8 +86,11 @@ class Store:
         if not 1 <= len(body.strip()) <= 500:
             raise ValueError("Invalid ticket length.")
         with self.db() as db:
+            db.execute("UPDATE sequence SET last_id=last_id+1 WHERE name='tickets'")
             return db.execute(
-                "INSERT INTO tickets(body) VALUES (?)", (redact(body.strip()),)
+                "INSERT INTO tickets(id,body) SELECT last_id,? FROM sequence "
+                "WHERE name='tickets'",
+                (redact(body.strip()),),
             ).lastrowid
 
     def tickets(self, ticket: int | None = None) -> list[dict]:
@@ -95,9 +111,11 @@ class Store:
         with self.db() as db:
             row = db.execute(
                 """
-                SELECT r.*, t.body, d.action, d.decided, d.reviewer, o.kind FROM runs r
+                SELECT r.*, t.body, d.action, d.decided, d.reviewer, o.kind,
+                    j.completed delivered, j.attempts FROM runs r
                 JOIN tickets t ON r.ticket=t.id
                 LEFT JOIN decisions d ON d.run=r.id LEFT JOIN outbox o ON o.run=r.id
+                LEFT JOIN dispatch j ON j.run=r.id
                 WHERE r.id=?
             """,
                 (run_id,),
@@ -117,9 +135,9 @@ class Store:
         run_id = uuid4().hex
         with self.db() as db:
             if not db.execute(
-                "INSERT OR IGNORE INTO runs(id,ticket,mode,status) "
-                "VALUES(?,?,?,'running')",
-                (run_id, ticket, "live" if live else "offline"),
+                "INSERT OR IGNORE INTO runs(id,ticket,mode,status,lease_until) "
+                "VALUES(?,?,?,'running',?)",
+                (run_id, ticket, "live" if live else "offline", time() + 900),
             ).rowcount:
                 raise Conflict
         start = perf_counter()
@@ -139,7 +157,8 @@ class Store:
             db.execute(
                 """
                 UPDATE runs SET status=?,draft=?,trace=?,usage=?,
-                    elapsed_ms=?,error=? WHERE id=?
+                    elapsed_ms=?,error=?,lease_until=NULL
+                    WHERE id=? AND status='running'
             """,
                 (
                     status,
@@ -193,8 +212,15 @@ class Store:
                         else reference + " " + row["body"],
                     ),
                 )
+                db.execute("INSERT INTO dispatch(run) VALUES(?)", (run_id,))
             db.execute(
                 "UPDATE runs SET status=? WHERE id=?",
                 ("escalated" if action == "escalate" else expected, run_id),
             )
+        if action != "reject":
+            try:
+                dispatch(self, run_id)
+            except sqlite3.OperationalError:
+                # The approval is durable. Recovery will retry the same outbox key.
+                pass
         return self.get(run_id)

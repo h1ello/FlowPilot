@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added durable dispatch leases, an idempotent receiver, interrupted-run
+  reconciliation and a dry-run-first retention command.
+
 - Added local account provisioning, tenant databases and reviewer attribution.
 
 - Added a separate document holdout evaluation with ranked evidence.

@@ -137,8 +137,6 @@ conda activate flowpilot
 python -m pip install -e ".[dev]"
 ```
 
-## Verify offline
-
 ### Optional local team workspace
 
 Use a separate directory for a shared demo. Set a different password of at
@@ -155,6 +153,18 @@ authentication on startup. Each tenant gets separate databases. Only reviewers
 may decide. Use separate browser profiles for separate identities. Running
 `member` again rotates a password or changes a role within the same tenant.
 The original local demo remains separate. Never expose this service publicly.
+
+### Recover and retain
+
+Run `python -m flowpilot recover` to reclaim expired mock deliveries and
+reconcile interrupted model runs. The app also checks on first workspace
+access after startup. It never automatically repeats a paid call.
+Run `python -m flowpilot prune --days 30` for a preview. With the server
+stopped, repeat with `--apply` to delete eligible records. For team data
+add `--data-dir .flowpilot/team --tenant east` to either command.
+See [operating boundaries](docs/architecture.md) before deleting records.
+
+## Verify offline
 
 Run `python -m flowpilot holdout` for a separate benchmark on eight unseen
 synthetic articles alongside the original 24 distractors. It uses the same

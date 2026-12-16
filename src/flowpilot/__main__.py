@@ -29,11 +29,44 @@ def main() -> None:
     )
     evaluation.add_argument("--format", choices=["json", "markdown"], default="json")
     commands.add_parser("holdout", help="Measure retrieval on independent documents")
+    for operation in ("recover", "prune"):
+        maintenance = commands.add_parser(operation, help="Local workspace maintenance")
+        maintenance.add_argument("--data-dir", default=".flowpilot")
+        maintenance.add_argument("--tenant")
+        if operation == "prune":
+            maintenance.add_argument("--days", type=int, required=True)
+            maintenance.add_argument("--apply", action="store_true")
     demo = commands.add_parser("demo", help="Review a fictional support reply")
     demo.add_argument("--ticket", default="30 名员工无法登录系统，已影响正常办公。")
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
     demo.add_argument("--decision", choices=["approve", "reject"])
     args = parser.parse_args()
+    if args.command in {"recover", "prune"}:
+        from pathlib import Path
+
+        from flowpilot.delivery import recover
+        from flowpilot.identity import tenant_dir
+        from flowpilot.retention import prune
+        from flowpilot.store import Store
+
+        root = Path(args.data_dir)
+        if (root / "members.db").exists() and not args.tenant:
+            parser.error("Specify --tenant for team maintenance.")
+        try:
+            if args.tenant:
+                root = tenant_dir(root, args.tenant)
+            if not (root / "tickets.db").is_file():
+                parser.error("Workspace does not exist.")
+            store = Store(root)
+            report = (
+                recover(store)
+                if args.command == "recover"
+                else prune(store, args.days, apply=args.apply)
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(json.dumps(report))
+        return
     if args.command == "member":
         from getpass import getpass
         from pathlib import Path

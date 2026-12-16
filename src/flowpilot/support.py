@@ -70,7 +70,7 @@ def _supported(messages: list[dict], draft: str) -> bool:
     return (
         any(source.startswith("[KB-") for source in sources)
         and sources == citations
-        and ("[KB-101]" not in sources or "[INC-42]" in sources)
+        and ("[KB-101]" not in sources or any(s.startswith("[INC-") for s in sources))
     )
 
 

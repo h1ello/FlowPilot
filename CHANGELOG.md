@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ranked 24 Markdown articles with bilingual BM25 and added independent retrieval checks.
+
 - Added SQLite checkpoints, resumable reviews, duplicate-call protection and a transactional outbox.
 
 - Added a capped DeepSeek integration check and per-turn usage metadata.

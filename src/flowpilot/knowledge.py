@@ -1,37 +1,74 @@
-"""Small bilingual support corpus and lexical passage retrieval."""
+"""BM25 over bilingual Markdown passages with explicit topic anchors."""
 
+import math
+import re
+from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
 class Passage:
     source: str
+    title: str
     terms: tuple[str, ...]
     text: str
 
 
-CORPUS = (
-    Passage(
-        "KB-101",
-        ("登录", "登陆", "sign in", "login", "locked out"),
-        "请提供受影响人数、首次失败时间和错误码。多人无法登录时，请按高优先级转交值班工程师。请勿提供密码。",
-    ),
-    Passage(
-        "KB-202",
-        ("发票", "invoice", "billing receipt"),
-        "管理员可在账单中心下载已结算账单的发票。如需更正抬头，请附订单编号。",
-    ),
-    Passage(
-        "KB-303",
-        ("邀请", "invite", "invitation"),
-        "请先检查垃圾邮件和邀请邮箱地址，再由管理员在成员管理中重新发送邀请。",
-    ),
-)
+def load(directory: Path) -> list[Passage]:
+    docs = []
+    for path in sorted(directory.glob("KB-*.md")):
+        title, terms, *chunks = path.read_text(encoding="utf8").strip().split("\n\n")
+        for chunk in chunks:
+            docs.append(
+                Passage(
+                    path.stem,
+                    title.removeprefix("# "),
+                    tuple(terms.casefold().split()),
+                    chunk,
+                )
+            )
+    return docs
+
+
+def tokens(text: str) -> list[str]:
+    result = []
+    for word in re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]+", text.casefold()):
+        if word.isascii():
+            result.append(word)
+        else:
+            result.extend(word[i : i + 2] for i in range(len(word) - 1))
+    return result
+
+
+CORPUS = load(Path(__file__).with_name("kb"))
+INDEX = [Counter(tokens(" ".join([doc.title, *doc.terms, doc.text]))) for doc in CORPUS]
+FREQUENCY = Counter(term for row in INDEX for term in row)
+MEAN_LENGTH = sum(row.total() for row in INDEX) / len(INDEX)
+
+
+def retrieve(query: str, k: int = 3) -> list[Passage]:
+    if k <= 0:
+        return []
+    terms = set(tokens(query))
+    scores = []
+    for doc, row in zip(CORPUS, INDEX, strict=True):
+        # Avoid accepting incidental word overlap in instructions as evidence.
+        if not any(t in terms if t.isascii() else t in query for t in doc.terms):
+            continue
+        norm = 1.2 * (0.25 + 0.75 * row.total() / MEAN_LENGTH)
+        score = sum(
+            math.log(1 + (len(INDEX) - FREQUENCY[t] + 0.5) / (FREQUENCY[t] + 0.5))
+            * row[t]
+            * 2.2
+            / (row[t] + norm)
+            for t in sorted(terms & row.keys())
+        )
+        if score >= 0.8:
+            scores.append((score, doc))
+    return [doc for _, doc in sorted(scores, key=lambda x: -x[0])[:k]]
 
 
 def search(query: str) -> str:
-    """Return the best matching passage, or abstain without a keyword match."""
-    text = query.casefold()
-    scores = [(sum(term in text for term in doc.terms), doc) for doc in CORPUS]
-    score, best = max(scores, key=lambda item: item[0])
-    return f"[{best.source}] {best.text}" if score else ""
+    docs = retrieve(query, 1)
+    return f"[{docs[0].source}] {docs[0].text}" if docs else ""

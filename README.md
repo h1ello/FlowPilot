@@ -50,8 +50,9 @@ response errors are exposed as subclasses of `LLMError`.
 The hand-written loop in `flowpilot.agent.run_agent` supports allowlisted
 read-only tools and returns a transcript. It stops after five turns by default.
 
-The sample knowledge base matches Chinese and English keywords and returns
-one cited passage or an empty result. A bundled Model Context Protocol (MCP)
+The 24 Markdown articles use topic anchors and bilingual BM25 ranking.
+`retrieve(query, k=3)` returns ranked passages. The agent uses the top
+passage and escalates on missing evidence. A bundled Model Context Protocol (MCP)
 server exposes a fictional service status board over local standard I/O.
 
 ## Review a ticket

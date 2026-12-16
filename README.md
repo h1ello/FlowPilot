@@ -17,14 +17,19 @@ the finish reason, and token usage. Missing usage is represented by `None`.
 Configuration, authentication, timeout, rate limit, connection, and invalid
 response errors are exposed as subclasses of `LLMError`.
 
-## Planned capabilities
+## Tool calling and reference data
 
 The hand-written loop in `flowpilot.agent.run_agent` supports allowlisted
 read-only tools and returns a transcript. It stops after five turns by default.
 
-Next steps include LangGraph for workflow state and human approval, retrieval-augmented
-generation (RAG) for grounded answers, and Model Context Protocol (MCP) for tool
-integration. A business workflow and an evaluation suite will follow.
+The sample knowledge base matches Chinese and English keywords and returns
+one cited passage or an empty result. A bundled Model Context Protocol (MCP)
+server exposes a fictional service status board over local standard I/O.
+
+## Planned capabilities
+
+Next steps include LangGraph for workflow state and human approval, a business
+workflow and an evaluation suite.
 See the [roadmap](docs/roadmap.md) for milestones and acceptance criteria.
 
 ## Project layout

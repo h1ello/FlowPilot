@@ -11,6 +11,8 @@
 
 ### Added
 
+- Bilingual passage retrieval and a read-only status server with MCP discovery.
+
 - Bounded function calling with argument validation and tool observations.
 
 - Synchronous OpenAI-compatible chat client with DeepSeek defaults, structured

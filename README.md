@@ -56,6 +56,10 @@ server exposes a fictional service status board over local standard I/O.
 
 ## Review a ticket
 
+The CLI uses memory checkpoints. The local workbench stores tickets, run
+traces, decisions and a simulated outbox in SQLite under `.flowpilot/`.
+Use synthetic data only. Each ticket has a single run and at most one decision.
+
 Run `python -m flowpilot demo` to review a sample reply. The offline policy
 uses the retrieved passage and local MCP status. LangGraph pauses before
 delivery. Type `approve` to add the draft to a simulated outbox. All other

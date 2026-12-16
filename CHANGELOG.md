@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added SQLite checkpoints, resumable reviews, duplicate-call protection and a transactional outbox.
+
 - Added a capped DeepSeek integration check and per-turn usage metadata.
 
 ## 0.1.0rc1 - 2026-12-16

@@ -91,6 +91,24 @@ def step(model: Model, messages: list[dict], tools: dict[str, Tool]) -> list[dic
         ):
             raise InvalidResponseError("Malformed tool call.")
         seen.add(call["id"])
+
+    def fingerprint(call: dict) -> tuple:
+        function = call["function"]
+        raw = function["arguments"]
+        try:
+            raw = json.dumps(json.loads(raw), sort_keys=True)
+        except (ValueError, RecursionError):
+            pass
+        return function["name"], raw
+
+    previous = [
+        fingerprint(call) for msg in messages for call in msg.get("tool_calls", [])
+    ]
+    for call in calls:
+        key = fingerprint(call)
+        if previous.count(key) >= 2:
+            raise StepLimitError("Repeated tool call.")
+        previous.append(key)
     return [reply, *(observe(call, tools) for call in calls)]
 
 

@@ -35,6 +35,7 @@ def main() -> None:
             raise SystemExit(1)
         return
 
+    from flowpilot.agent import StepLimitError
     from flowpilot.llm.client import LLMClient
     from flowpilot.llm.exceptions import LLMError
     from flowpilot.support import DemoModel, TicketRun
@@ -43,7 +44,7 @@ def main() -> None:
         with LLMClient.live() if args.live else nullcontext(DemoModel()) as model:
             run = TicketRun(model)
             state = run.start(args.ticket)
-    except (LLMError, ValueError) as error:
+    except (LLMError, ValueError, StepLimitError) as error:
         raise SystemExit(str(error)) from None
 
     print("Model:", "live" if args.live else "offline fixture")

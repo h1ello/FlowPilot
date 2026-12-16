@@ -6,12 +6,14 @@ from collections.abc import Callable
 from typing import TypedDict
 from uuid import uuid4
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from flowpilot.agent import Model, Tool, step
 from flowpilot.knowledge import search
+from flowpilot.privacy import clean
 from flowpilot.status import service_status
 
 SYSTEM = (
@@ -81,11 +83,13 @@ class TicketRun:
         *,
         status_lookup: Callable[[str], str] = service_status,
         max_steps: int = 5,
+        checkpointer: BaseCheckpointSaver | None = None,
+        thread_id: str | None = None,
     ) -> None:
         if not 1 <= max_steps <= 20:
             raise ValueError("max_steps must be between 1 and 20.")
         self.outbox: list[str] = []
-        self._config = {"configurable": {"thread_id": uuid4().hex}}
+        self._config = {"configurable": {"thread_id": thread_id or uuid4().hex}}
         tools = {
             "search": Tool("search", "Search support articles", "query", search),
             "service_status": Tool(
@@ -96,7 +100,7 @@ class TicketRun:
         def agent(state: State) -> dict:
             messages = state["messages"]
             turns = state["turns"] + 1
-            new = step(model, messages, tools)
+            new = clean(step(model, messages, tools))
             history = messages + new
             if new[-1]["role"] == "tool":
                 status = "running" if turns < max_steps else "limit"
@@ -133,7 +137,10 @@ class TicketRun:
             "review", lambda s: "deliver" if s["status"] == "approved" else END
         )
         graph.add_edge("deliver", END)
-        self._graph = graph.compile(checkpointer=InMemorySaver())
+        self._graph = graph.compile(checkpointer=checkpointer or InMemorySaver())
+
+    def snapshot(self) -> dict:
+        return self._graph.get_state(self._config).values
 
     def start(self, ticket: str) -> State:
         if not 1 <= len(ticket.strip()) <= 500:

@@ -15,12 +15,24 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="flowpilot")
     commands = parser.add_subparsers(dest="command")
+    serve = commands.add_parser("serve", help="Start the local ticket workbench")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--data-dir", default=".flowpilot")
     commands.add_parser("eval", help="Run offline workflow regression cases")
     demo = commands.add_parser("demo", help="Review a fictional support reply")
     demo.add_argument("--ticket", default="30 名员工无法登录系统，已影响正常办公。")
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
     demo.add_argument("--decision", choices=["approve", "reject"])
     args = parser.parse_args()
+    if args.command == "serve":
+        from pathlib import Path
+
+        import uvicorn
+
+        from flowpilot.web import create_app
+
+        uvicorn.run(create_app(Path(args.data_dir)), host="127.0.0.1", port=args.port)
+        return
     if args.command == "demo" and args.live and args.decision is not None:
         parser.error("Review a live draft interactively before deciding.")
     if args.command is None:

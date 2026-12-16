@@ -7,6 +7,11 @@ The default demo runs locally without an API key. All delivery is simulated.
 
 ## Quick start
 
+Run `python -m flowpilot serve` and open http://127.0.0.1:8000 after installation.
+Select a sample, create a ticket, run the offline agent and review the sources.
+The browser uses the same local database after restart. Only select the paid
+mode for synthetic tickets you intend to send to your configured provider.
+
 From the repository root in Conda-enabled PowerShell, run these commands for
 a new environment. For an existing environment, see [installation](#install-with-conda).
 

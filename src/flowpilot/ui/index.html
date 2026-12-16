@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ token }}">
+<title>FlowPilot · 客服工作台</title>
+<link rel="stylesheet" href="/assets/app.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body>
+<aside>
+<div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none"><rect width="36" height="36" rx="10" fill="#69e1bd"/><path d="M8 24 18 8h10L18 24zm12 4 7-11h3l-7 11z" fill="#102b30"/></svg>FlowPilot</div>
+<div class="caption">客户支持</div><nav id="nav"></nav>
+<footer><span class="dot"></span>本地工作区 <small>v0.1</small></footer>
+</aside>
+<main>
+<header><span id="crumb"></span><button id="new" class="primary">＋ 新建工单</button></header>
+<div id="page" aria-live="polite"></div>
+</main>
+<dialog id="modal"><form id="form">
+<div class="row"><h2>新建工单</h2><button type="button" id="close" aria-label="关闭">×</button></div>
+<label for="body">客户诉求</label>
+<textarea id="body" rows="5" maxlength="500" required placeholder="请使用虚构数据，不要输入个人信息或密钥"></textarea>
+<div id="examples"></div>
+<p>新工单默认使用离线模式。创建后可查看详情并启动 Agent。</p>
+<button class="primary wide">创建工单</button>
+</form></dialog>
+<div role="status" id="notice" hidden></div>
+</body></html>

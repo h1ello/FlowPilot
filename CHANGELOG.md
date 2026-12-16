@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the local Chinese review workbench with origin checks and CSRF protection.
+
 - Added ticket-scoped order and account lookups and reviewed mock escalations.
 
 - Ranked 24 Markdown articles with bilingual BM25 and added independent retrieval checks.

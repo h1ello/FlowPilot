@@ -64,3 +64,11 @@ def test_limit_and_duplicate_ids():
     model.tool_turn.return_value["tool_calls"] *= 2
     with pytest.raises(InvalidResponseError):
         run_agent(model, "Find A", [])
+
+
+def test_third_identical_call_is_not_executed():
+    model, fn = Mock(), Mock(return_value="ok")
+    model.tool_turn.return_value = request()
+    with pytest.raises(StepLimitError, match="Repeated"):
+        run_agent(model, "Find A", [Tool("lookup", "Find item", "id", fn)])
+    assert fn.call_count == 2

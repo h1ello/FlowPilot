@@ -46,3 +46,13 @@ def test_failure_is_sanitized(tmp_path):
     with patch("flowpilot.store.LLMClient.live", side_effect=ValueError("secret")):
         run = store.start(store.create("invoice"), True)
     assert run["status"] == "failed" and "secret" not in str(run)
+
+
+def test_checkpoint_and_trace_do_not_include_contact_or_bearer(tmp_path):
+    store = Store(tmp_path)
+    body = "invoice me@test.invalid Bearer private-demo-123"
+    run = store.start(store.create(body))
+    assert run["status"] == "pending"
+    for value in (b"private-demo-123", b"me@test.invalid"):
+        assert value not in str(run).encode()
+        assert all(value not in path.read_bytes() for path in tmp_path.glob("*.db*"))

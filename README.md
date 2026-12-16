@@ -132,6 +132,9 @@ python -m pip install -e ".[dev]"
 
 ## Verify offline
 
+The CI workflow runs the same checks on Windows and Ubuntu with Python 3.11.
+No provider keys are needed. External graph tracing is disabled.
+
 ```powershell
 python -m flowpilot
 python -m pytest -v

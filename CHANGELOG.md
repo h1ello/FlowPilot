@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Windows and Ubuntu CI, package audits and trace privacy checks.
+
 - Expanded offline scenarios and exposed retrieval, delivery and approval metrics in JSON and Markdown.
 
 - Added the local Chinese review workbench with origin checks and CSRF protection.

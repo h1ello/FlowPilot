@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from flowpilot.agent import ToolError
@@ -25,7 +25,7 @@ class Ticket(BaseModel):
 
 class Run(BaseModel):
     mode: Literal["offline", "live"] = "offline"
-    confirm_cost: bool = False
+    confirm_cost: StrictBool = False
 
 
 class Decision(BaseModel):

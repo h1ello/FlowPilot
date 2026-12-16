@@ -11,6 +11,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
+from langsmith import tracing_context
 
 from flowpilot.agent import Model, Tool, step
 from flowpilot.knowledge import search
@@ -173,6 +174,7 @@ class TicketRun:
     def snapshot(self) -> dict:
         return self._graph.get_state(self._config).values
 
+    @tracing_context(enabled=False)
     def start(self, ticket: str) -> State:
         if not 1 <= len(ticket.strip()) <= 500:
             raise ValueError("Enter a ticket of 1 to 500 characters.")
@@ -191,6 +193,7 @@ class TicketRun:
             self._config,
         )
 
+    @tracing_context(enabled=False)
     def decide(self, approve: bool) -> State:
         if type(approve) is not bool:
             raise ValueError("Approval must be a boolean.")

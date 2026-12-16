@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added local latent semantic vectors, hybrid ranking and comparative evaluation.
+
 ## 0.2.0 - 2026-12-16
 
 ### Added

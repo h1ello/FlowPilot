@@ -77,11 +77,18 @@ QUERIES = [
 ]
 
 
-def holdout_report() -> dict:
-    index = Index(CORPUS + DOCUMENTS)
+def holdout_report(mode: str = "bm25") -> dict:
+    from flowpilot.vectors import VectorIndex
+
+    index = (
+        Index(CORPUS + DOCUMENTS) if mode == "bm25" else VectorIndex(CORPUS + DOCUMENTS)
+    )
     rows = []
     for text, label in QUERIES:
-        hits = [p.source for p in index.retrieve(text)]
+        docs = (
+            index.retrieve(text) if mode == "bm25" else index.retrieve(text, mode=mode)
+        )
+        hits = [p.source for p in docs]
         rank = hits.index(label) + 1 if label in hits else None
         rows.append({"query": text, "expected": label, "returned": hits, "rank": rank})
     ranks = [r["rank"] for r in rows if r["expected"]]

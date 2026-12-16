@@ -8,6 +8,7 @@ from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
 from flowpilot.business import ARGUMENTS, read
+from flowpilot.knowledge import search
 
 server = Server("flowpilot-support")
 approved = os.environ.get("FLOWPILOT_APPROVED_RUN")
@@ -49,6 +50,8 @@ async def call_tool(name: str, arguments: dict) -> list[types.TextContent]:
 
 
 async def main() -> None:
+    if os.environ.get("FLOWPILOT_WARM_SEARCH") == "1":
+        search("")
     async with stdio_server() as (reader, writer):
         await server.run(reader, writer, server.create_initialization_options())
 

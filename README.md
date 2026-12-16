@@ -62,6 +62,12 @@ response errors are exposed as subclasses of `LLMError`.
 
 ## Tool calling and reference data
 
+Set `FLOWPILOT_RETRIEVAL` to `bm25`, `vector` or `hybrid` (default).
+The vector index uses local TF-IDF and truncated SVD with cosine similarity.
+Hybrid retrieval combines rankings with reciprocal rank fusion. Compare
+`python -m flowpilot holdout --mode all` against [the recorded run](docs/results/comparison.json).
+All three modes tied on this small corpus. No hosted embeddings are used.
+
 The hand-written loop in `flowpilot.agent.run_agent` supports allowlisted
 read-only tools and returns a transcript. It stops after five turns by default.
 

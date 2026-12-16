@@ -1,9 +1,11 @@
 """BM25 over bilingual Markdown passages with explicit topic anchors."""
 
 import math
+import os
 import re
 from collections import Counter
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 
@@ -82,6 +84,18 @@ class Index:
 retrieve = Index(CORPUS).retrieve
 
 
+@lru_cache(maxsize=1)
+def _vectors():
+    from flowpilot.vectors import VectorIndex
+
+    return VectorIndex(CORPUS)
+
+
 def search(query: str) -> str:
-    docs = retrieve(query, 1)
+    mode = os.environ.get("FLOWPILOT_RETRIEVAL", "hybrid")
+    docs = (
+        retrieve(query, 1)
+        if mode == "bm25"
+        else _vectors().retrieve(query, 1, mode=mode)
+    )
     return f"[{docs[0].source}] {docs[0].text}" if docs else ""

@@ -28,7 +28,12 @@ def main() -> None:
         "eval", help="Run offline workflow regression cases"
     )
     evaluation.add_argument("--format", choices=["json", "markdown"], default="json")
-    commands.add_parser("holdout", help="Measure retrieval on independent documents")
+    benchmark = commands.add_parser(
+        "holdout", help="Measure retrieval on independent documents"
+    )
+    benchmark.add_argument(
+        "--mode", choices=["bm25", "vector", "hybrid", "all"], default="bm25"
+    )
     for operation in ("recover", "prune"):
         maintenance = commands.add_parser(operation, help="Local workspace maintenance")
         maintenance.add_argument("--data-dir", default=".flowpilot")
@@ -91,7 +96,12 @@ def main() -> None:
     if args.command == "holdout":
         from flowpilot.holdout import holdout_report
 
-        print(json.dumps(holdout_report(), indent=2, ensure_ascii=False))
+        result = (
+            {mode: holdout_report(mode) for mode in ("bm25", "vector", "hybrid")}
+            if args.mode == "all"
+            else holdout_report(args.mode)
+        )
+        print(json.dumps(result, indent=2, ensure_ascii=False))
         return
     if args.command == "serve":
         from pathlib import Path

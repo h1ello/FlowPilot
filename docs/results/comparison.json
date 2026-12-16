@@ -1,0 +1,490 @@
+{
+  "bm25": {
+    "documents": 8,
+    "distractors": 24,
+    "recall_at_3": 0.875,
+    "mrr": 0.875,
+    "abstention_rate": 0.75,
+    "results": [
+      {
+        "query": "离职时电脑要归还给谁",
+        "expected": "H-01",
+        "returned": [
+          "H-01",
+          "KB-109"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "hand back my notebook",
+        "expected": "H-01",
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "会议室预订冲突",
+        "expected": "H-02",
+        "returned": [
+          "H-02"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "book a room tomorrow",
+        "expected": "H-02",
+        "returned": [
+          "H-02"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "外部访客需要办门禁吗",
+        "expected": "H-03",
+        "returned": [
+          "H-03"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "visitor badge expired",
+        "expected": "H-03",
+        "returned": [
+          "H-03"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "出差前谁审批预算",
+        "expected": "H-04",
+        "returned": [
+          "H-04"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "travel authorization",
+        "expected": "H-04",
+        "returned": [
+          "H-04"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "差旅费报销需要发票吗",
+        "expected": "H-05",
+        "returned": [
+          "H-05",
+          "KB-202",
+          "H-04"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "expense receipt",
+        "expected": "H-05",
+        "returned": [
+          "H-05",
+          "KB-202"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "如何换工位",
+        "expected": "H-06",
+        "returned": [
+          "H-06"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "move to another floor",
+        "expected": "H-06",
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "笔记本坏了想报修",
+        "expected": "H-07",
+        "returned": [
+          "H-07"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "broken laptop repair",
+        "expected": "H-07",
+        "returned": [
+          "H-07",
+          "H-01"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "培训课程满员怎么办",
+        "expected": "H-08",
+        "returned": [
+          "H-08"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "join a course",
+        "expected": "H-08",
+        "returned": [
+          "H-08"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "食堂早餐几点开始",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "what is the weather",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "how to return a library book",
+        "expected": null,
+        "returned": [
+          "H-01"
+        ],
+        "rank": null
+      },
+      {
+        "query": "生日福利怎么申请",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      }
+    ]
+  },
+  "vector": {
+    "documents": 8,
+    "distractors": 24,
+    "recall_at_3": 0.875,
+    "mrr": 0.875,
+    "abstention_rate": 0.75,
+    "results": [
+      {
+        "query": "离职时电脑要归还给谁",
+        "expected": "H-01",
+        "returned": [
+          "H-01"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "hand back my notebook",
+        "expected": "H-01",
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "会议室预订冲突",
+        "expected": "H-02",
+        "returned": [
+          "H-02"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "book a room tomorrow",
+        "expected": "H-02",
+        "returned": [
+          "H-02"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "外部访客需要办门禁吗",
+        "expected": "H-03",
+        "returned": [
+          "H-03"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "visitor badge expired",
+        "expected": "H-03",
+        "returned": [
+          "H-03"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "出差前谁审批预算",
+        "expected": "H-04",
+        "returned": [
+          "H-04"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "travel authorization",
+        "expected": "H-04",
+        "returned": [
+          "H-04"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "差旅费报销需要发票吗",
+        "expected": "H-05",
+        "returned": [
+          "H-05"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "expense receipt",
+        "expected": "H-05",
+        "returned": [
+          "H-05",
+          "KB-202"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "如何换工位",
+        "expected": "H-06",
+        "returned": [
+          "H-06"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "move to another floor",
+        "expected": "H-06",
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "笔记本坏了想报修",
+        "expected": "H-07",
+        "returned": [
+          "H-07"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "broken laptop repair",
+        "expected": "H-07",
+        "returned": [
+          "H-07"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "培训课程满员怎么办",
+        "expected": "H-08",
+        "returned": [
+          "H-08"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "join a course",
+        "expected": "H-08",
+        "returned": [
+          "H-08"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "食堂早餐几点开始",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "what is the weather",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "how to return a library book",
+        "expected": null,
+        "returned": [
+          "H-01"
+        ],
+        "rank": null
+      },
+      {
+        "query": "生日福利怎么申请",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      }
+    ]
+  },
+  "hybrid": {
+    "documents": 8,
+    "distractors": 24,
+    "recall_at_3": 0.875,
+    "mrr": 0.875,
+    "abstention_rate": 0.75,
+    "results": [
+      {
+        "query": "离职时电脑要归还给谁",
+        "expected": "H-01",
+        "returned": [
+          "H-01",
+          "KB-109"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "hand back my notebook",
+        "expected": "H-01",
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "会议室预订冲突",
+        "expected": "H-02",
+        "returned": [
+          "H-02"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "book a room tomorrow",
+        "expected": "H-02",
+        "returned": [
+          "H-02"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "外部访客需要办门禁吗",
+        "expected": "H-03",
+        "returned": [
+          "H-03"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "visitor badge expired",
+        "expected": "H-03",
+        "returned": [
+          "H-03"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "出差前谁审批预算",
+        "expected": "H-04",
+        "returned": [
+          "H-04"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "travel authorization",
+        "expected": "H-04",
+        "returned": [
+          "H-04"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "差旅费报销需要发票吗",
+        "expected": "H-05",
+        "returned": [
+          "H-05",
+          "KB-202",
+          "H-04"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "expense receipt",
+        "expected": "H-05",
+        "returned": [
+          "H-05",
+          "KB-202"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "如何换工位",
+        "expected": "H-06",
+        "returned": [
+          "H-06"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "move to another floor",
+        "expected": "H-06",
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "笔记本坏了想报修",
+        "expected": "H-07",
+        "returned": [
+          "H-07"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "broken laptop repair",
+        "expected": "H-07",
+        "returned": [
+          "H-07",
+          "H-01"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "培训课程满员怎么办",
+        "expected": "H-08",
+        "returned": [
+          "H-08"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "join a course",
+        "expected": "H-08",
+        "returned": [
+          "H-08"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "食堂早餐几点开始",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "what is the weather",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      },
+      {
+        "query": "how to return a library book",
+        "expected": null,
+        "returned": [
+          "H-01"
+        ],
+        "rank": null
+      },
+      {
+        "query": "生日福利怎么申请",
+        "expected": null,
+        "returned": [],
+        "rank": null
+      }
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 """Allowlist operations on the bundled local MCP server."""
 
 import asyncio
+import os
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,7 +16,14 @@ from flowpilot.business import ARGUMENTS
 
 async def _lookup(name: str, key: str, value: str) -> str:
     with TemporaryDirectory() as workdir:
-        env = {"PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+        env = {
+            "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
+            "OPENBLAS_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1",
+            "FLOWPILOT_RETRIEVAL": os.getenv("FLOWPILOT_RETRIEVAL", "hybrid"),
+        }
+        if name == "search_knowledge":
+            env["FLOWPILOT_WARM_SEARCH"] = "1"
         if name == "create_escalation":
             env["FLOWPILOT_APPROVED_RUN"] = value
         params = StdioServerParameters(

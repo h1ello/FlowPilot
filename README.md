@@ -139,6 +139,23 @@ python -m pip install -e ".[dev]"
 
 ## Verify offline
 
+### Optional local team workspace
+
+Use a separate directory for a shared demo. Set a different password of at
+least 12 characters for each user at the interactive prompts.
+
+```powershell
+python -m flowpilot member east amy operator --data-dir .flowpilot/team
+python -m flowpilot member east ben reviewer --data-dir .flowpilot/team
+python -m flowpilot serve --team --data-dir .flowpilot/team
+```
+
+The browser uses HTTP Basic on loopback. A registry automatically enables
+authentication on startup. Each tenant gets separate databases. Only reviewers
+may decide. Use separate browser profiles for separate identities. Running
+`member` again rotates a password or changes a role within the same tenant.
+The original local demo remains separate. Never expose this service publicly.
+
 Run `python -m flowpilot holdout` for a separate benchmark on eight unseen
 synthetic articles alongside the original 24 distractors. It uses the same
 BM25 parameters and includes paraphrases and out-of-domain negatives.

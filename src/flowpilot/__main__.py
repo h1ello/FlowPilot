@@ -18,6 +18,12 @@ def main() -> None:
     serve = commands.add_parser("serve", help="Start the local ticket workbench")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--data-dir", default=".flowpilot")
+    serve.add_argument("--team", action="store_true", help="Require team credentials")
+    member = commands.add_parser("member", help="Create or update a local account")
+    member.add_argument("tenant")
+    member.add_argument("name")
+    member.add_argument("role", choices=("operator", "reviewer"))
+    member.add_argument("--data-dir", default=".flowpilot")
     evaluation = commands.add_parser(
         "eval", help="Run offline workflow regression cases"
     )
@@ -28,6 +34,27 @@ def main() -> None:
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
     demo.add_argument("--decision", choices=["approve", "reject"])
     args = parser.parse_args()
+    if args.command == "member":
+        from getpass import getpass
+        from pathlib import Path
+
+        from flowpilot.identity import Principal, provision
+
+        if not sys.stdin.isatty():
+            parser.error("Use an interactive terminal to set the password.")
+        password = getpass("New password: ")
+        if password != getpass("Confirm password: "):
+            parser.error("Passwords do not match.")
+        try:
+            provision(
+                Path(args.data_dir),
+                Principal(args.tenant, args.name, args.role),
+                password,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+        print("Account saved.")
+        return
     if args.command == "holdout":
         from flowpilot.holdout import holdout_report
 
@@ -40,7 +67,10 @@ def main() -> None:
 
         from flowpilot.web import create_app
 
-        uvicorn.run(create_app(Path(args.data_dir)), host="127.0.0.1", port=args.port)
+        root = Path(args.data_dir)
+        if args.team and not (root / "members.db").is_file():
+            parser.error("Create a reviewer with the member command first.")
+        uvicorn.run(create_app(root, team=args.team), host="127.0.0.1", port=args.port)
         return
     if args.command == "demo" and args.live and args.decision is not None:
         parser.error("Review a live draft interactively before deciding.")

@@ -46,6 +46,11 @@ class Store:
         root.mkdir(parents=True, exist_ok=True)
         with self.db() as db:
             db.executescript(SCHEMA)
+            db.execute("BEGIN IMMEDIATE")
+            if "reviewer" not in {
+                r["name"] for r in db.execute("PRAGMA table_info(decisions)")
+            }:
+                db.execute("ALTER TABLE decisions ADD COLUMN reviewer TEXT")
 
     @contextmanager
     def db(self):
@@ -90,7 +95,7 @@ class Store:
         with self.db() as db:
             row = db.execute(
                 """
-                SELECT r.*, t.body, d.action, d.decided, o.kind FROM runs r
+                SELECT r.*, t.body, d.action, d.decided, d.reviewer, o.kind FROM runs r
                 JOIN tickets t ON r.ticket=t.id
                 LEFT JOIN decisions d ON d.run=r.id LEFT JOIN outbox o ON o.run=r.id
                 WHERE r.id=?
@@ -148,7 +153,7 @@ class Store:
             )
         return self.get(run_id)
 
-    def decide(self, run_id: str, action: str) -> dict:
+    def decide(self, run_id: str, action: str, *, reviewer: str = "demo") -> dict:
         if action not in {"approve", "reject", "escalate"}:
             raise ValueError("Invalid decision.")
         with self.db() as db:
@@ -174,7 +179,8 @@ class Store:
                 ):
                     raise Conflict
             db.execute(
-                "INSERT INTO decisions(run,action) VALUES(?,?)", (run_id, action)
+                "INSERT INTO decisions(run,action,reviewer) VALUES(?,?,?)",
+                (run_id, action, reviewer),
             )
             if action != "reject":
                 db.execute(

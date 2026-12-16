@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.3.0-rc.1 - 2026-12-16
+
+- Added a Linux Compose stack with TLS, two app processes, Prometheus
+  alert rules and a container smoke test using a local certificate authority.
+
 - Added durable queue workers, admission limits, private Prometheus metrics
   and a repeatable offline concurrency exercise.
 

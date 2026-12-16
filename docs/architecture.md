@@ -11,7 +11,7 @@ flowchart LR
   Graph --> Step[Bounded agent step]
   Loop[Plain Python loop] --> Step
   Step --> Model[Offline policy or OpenAI SDK]
-  Step --> KB[Local BM25 index]
+  Step --> KB[BM25 and local SVD vectors]
   Step --> MCP[Local stdio MCP]
   Graph --> Checkpoints[(Checkpoint database)]
   Store --> Ledger[(Business database)]
@@ -27,14 +27,16 @@ The workbench uses in-process article search to avoid a subprocess per search.
 The same search is discoverable through MCP. Incident, account and order reads
 run on a fresh local MCP child with a 20-second timeout. A separate scoped
 MCP invocation returns an escalation reference after an operator requests it.
-Only the application can persist that mock action. No remote writes occur.
+Only the application can persist that mock action. Feishu requires a separate reviewer confirmation after approval.
 
 ## Approval state
 
 ```mermaid
 stateDiagram-v2
   [*] --> new
-  new --> running
+  new --> queued
+  queued --> running
+  new --> running: synchronous client
   running --> running: tool observations
   running --> pending: supported draft
   running --> escalated: insufficient evidence
@@ -82,9 +84,9 @@ The trusted machine operator provisions accounts using the CLI. A team
 workspace authenticates HTTP Basic credentials against salted PBKDF2-SHA256
 digests at 600,000 iterations. The registry binds each username to one tenant.
 Re-provisioning rotates credentials and can change the role. Separate processes
-or browser profiles avoid sharing cached credentials. Use loopback only.
-The host filesystem and administrators are trusted. There is no remote login
-service, TLS termination, production RBAC or per-tenant provider billing.
+or browser profiles avoid sharing cached credentials. Use loopback for the demo.
+Public staging requires the team registry, an explicit host, a shared token
+seed and TLS through Caddy. There is no SSO or per-tenant provider billing.
 
 The server derives the workspace from the authenticated identity. Ticket,
 evaluation, checkpoint and receiver databases are partitioned by tenant.
@@ -105,8 +107,8 @@ run ID and payload returns the previous effect. A different payload is
 rejected. Historical outbox entries have no dispatch row and are not replayed.
 Sent means queued locally. The separate receipt confirms simulated delivery.
 
-Recovery runs on first access after startup or on explicit CLI invocation.
-There is no unattended background scheduler. Run maintenance with the server
+Workers reconcile leases at startup and periodically while serving.
+The CLI also supports explicit recovery. Run maintenance with the server
 stopped. Retention excludes new, running, pending and unacknowledged tickets.
 The cutoff uses the latest of run start, decision and receipt completion, in UTC.
 Pruning removes expired business rows, checkpoints, writes and evaluation reports.
@@ -116,7 +118,7 @@ account data and exported files require their own lifecycle policies.
 ## HTTP boundary
 
 The browser sends its page token as `X-CSRF-Token` with matching Origin for
-every POST. Only loopback hosts are accepted. Team tokens bind the tenant,
+every POST. Public mode accepts a configured HTTPS host. Team tokens bind the tenant,
 account and role. CSRF protection is separate from identity verification.
 
 | Method | Endpoint | Input or result |

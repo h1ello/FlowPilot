@@ -7,6 +7,11 @@ The default demo runs locally without an API key. Approval writes to a
 simulated outbox. An explicitly configured team reviewer can separately send
 the approved text to Feishu. See [business connections](docs/connectors.md).
 
+**v0.3.0-rc.1** adds hybrid retrieval, a durable job queue, optional business
+connectors and a [Linux staging stack](docs/deployment.md) with private
+Prometheus monitoring. Live enterprise tenants and public hosting still need
+validation. See [prerelease notes](docs/release-0.3.0-rc.1.md).
+
 Version 0.2 adds [team review](#optional-local-team-workspace),
 tenant isolation, leased dispatch, and retention controls. The single-user
 demo does not require a password. Use a separate team workspace to test roles.

@@ -26,7 +26,16 @@ walks through an approval and a failure case.
 | #013 Retention | Per-workspace age cutoff, preview, checkpoint deletion and receipt minimization | `tests/test_retention.py` |
 | #013 Recovery | Durable leases, stale worker rejection and duplicate-safe simulated delivery | `tests/test_delivery.py` |
 
-The local engineering milestones are complete. The holdout exposed two
-paraphrase misses and a false positive. Compare alternate retrievers on a
-new blind set before replacing BM25. Publishing, cloud hosting, real
-customer data and third-party business delivery are outside this project.
+## 0.3.0-rc.1 • enterprise staging
+
+| Stage | Delivered | Reproduce |
+| --- | --- | --- |
+| Retrieval | Local SVD vectors, BM25 and hybrid rank fusion | [Comparison](results/comparison.json) |
+| Connectors | Odoo 19 sales and CRM reads, confirmed Feishu delivery | [Mocked contracts and tenant setup](connectors.md) |
+| Concurrency | Persistent queues, worker claims, saturation limits | [Offline load sample](results/load.json) |
+| Operations | Two processes, Caddy, Prometheus, alert rules | [Staging runbook](deployment.md) |
+
+Outstanding acceptance work includes live sandbox tenants, DNS and TLS on
+the target host, restore drills, on-call routing and workload-specific
+capacity testing. Compare retrievers on a larger blind set before claiming
+a quality improvement.

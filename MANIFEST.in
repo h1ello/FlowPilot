@@ -1,4 +1,7 @@
 include .env.example CHANGELOG.md environment.yml
-include docs/*.md examples/*.py scripts/check_artifacts.py
+include docs/*.md examples/*.py scripts/*.py scripts/check_deploy.sh
+include Dockerfile .dockerignore
+include deploy/compose.yaml deploy/ci.yaml deploy/Caddyfile deploy/Caddyfile.ci
+include deploy/routes deploy/prometheus.yml deploy/alerts.yml
 include docs/images/*.png
 include docs/results/*.json

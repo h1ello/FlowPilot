@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-16",
+  "model": "deepseek-flash",
+  "mode": "synthetic live integration, no delivery",
+  "request_slots": 6,
+  "successful_responses": 5,
+  "total_reported_tokens": 2264,
+  "attempts": [
+    {
+      "scenario": "connection",
+      "error": "LLMConnectionError",
+      "usage": null
+    },
+    {
+      "scenario": "plain",
+      "ms": 816,
+      "finish_reason": "stop",
+      "input": 8,
+      "output": 1
+    },
+    {
+      "scenario": "login",
+      "ms": 570,
+      "finish_reason": "tool_calls",
+      "input": 389,
+      "output": 70
+    },
+    {
+      "scenario": "login",
+      "ms": 713,
+      "finish_reason": "stop",
+      "input": 535,
+      "output": 83,
+      "tools_returned": 2,
+      "status": "pending"
+    },
+    {
+      "scenario": "invoice",
+      "ms": 770,
+      "finish_reason": "tool_calls",
+      "input": 497,
+      "output": 47
+    },
+    {
+      "scenario": "invoice",
+      "ms": 443,
+      "finish_reason": "stop",
+      "input": 585,
+      "output": 49,
+      "tools_returned": 1,
+      "status": "pending"
+    }
+  ],
+  "notes": "Login tested at the initial integration stage. Invoice tested after tool expansion. Per-request timings include SDK overhead. No performance or cost extrapolation."
+}

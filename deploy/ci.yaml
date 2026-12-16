@@ -1,0 +1,8 @@
+services:
+  edge:
+    ports: !reset []
+    networks:
+      default:
+        aliases: [work.example.test]
+    volumes:
+      - ./Caddyfile.ci:/etc/caddy/Caddyfile:ro

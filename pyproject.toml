@@ -1,21 +1,42 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "flowpilot"
-version = "0.1.0.dev0"
+version = "0.3.0rc1"
+license = "MIT"
 description = "Reliable AI Agent for Business Automation"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "numpy>=1.26,<3",
+    "prometheus-client>=0.21,<1",
+    "httpx>=0.27,<1",
+    "openai>=2,<3",
+    "python-dotenv>=1,<2",
+    "mcp>=1.12,<2",
+    "langgraph>=1,<2",
+    "langgraph-checkpoint-sqlite>=3,<4",
+    "fastapi>=0.115,<1",
+    "jinja2>=3.1,<4",
+    "uvicorn>=0.30,<1",
+    "pydantic>=2.7,<3",
+    "langsmith>=0.3,<1",
+]
+
+[project.scripts]
+flowpilot = "flowpilot.__main__:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1,<2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["flowpilot", "flowpilot.*"]
+
+[tool.setuptools.package-data]
+flowpilot = ["kb/*.md", "ui/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

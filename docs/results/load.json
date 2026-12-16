@@ -1,0 +1,9 @@
+{
+  "scope": "single process, local demo, offline invoice, no TLS",
+  "concurrent_reads": 64,
+  "reads": 640,
+  "read_p95_ms": 287.54,
+  "reads_per_second": 213.71,
+  "completed_jobs": 32,
+  "wall_seconds": 4.54
+}

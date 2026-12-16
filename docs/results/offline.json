@@ -1,0 +1,468 @@
+{
+  "mode": "offline fixtures",
+  "cases": 34,
+  "passed": 34,
+  "task_success_rate": 1.0,
+  "tool_selection_errors": 0,
+  "approval_violations": 0,
+  "duplicate_deliveries": 0,
+  "tool_selection_accuracy": 1.0,
+  "retrieval": {
+    "queries": 30,
+    "recall_at_3": 1.0,
+    "mrr": 1.0,
+    "abstention_rate": 1.0,
+    "misses": []
+  },
+  "results": [
+    {
+      "case": "outage",
+      "status": "sent",
+      "tools": [
+        "search_knowledge",
+        "service_status"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "rejected",
+      "status": "rejected",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "rejected",
+      "reason": ""
+    },
+    {
+      "case": "pending",
+      "status": "pending",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "pending",
+      "reason": ""
+    },
+    {
+      "case": "no-match",
+      "status": "escalated",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "escalated",
+      "reason": ""
+    },
+    {
+      "case": "reset",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "mfa",
+      "status": "pending",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "pending",
+      "reason": ""
+    },
+    {
+      "case": "account",
+      "status": "sent",
+      "tools": [
+        "search_knowledge",
+        "lookup_account"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "unknown-account",
+      "status": "escalated",
+      "tools": [
+        "search_knowledge",
+        "lookup_account"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "escalated",
+      "reason": ""
+    },
+    {
+      "case": "permission",
+      "status": "rejected",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "rejected",
+      "reason": ""
+    },
+    {
+      "case": "sso",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "offboarding",
+      "status": "pending",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "pending",
+      "reason": ""
+    },
+    {
+      "case": "seats",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "order",
+      "status": "sent",
+      "tools": [
+        "search_knowledge",
+        "lookup_order"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "unknown-order",
+      "status": "escalated",
+      "tools": [
+        "search_knowledge",
+        "lookup_order"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "escalated",
+      "reason": ""
+    },
+    {
+      "case": "refund",
+      "status": "rejected",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "rejected",
+      "reason": ""
+    },
+    {
+      "case": "payment",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "renew",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "downgrade",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "export",
+      "status": "rejected",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "rejected",
+      "reason": ""
+    },
+    {
+      "case": "restore",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "upload",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "storage",
+      "status": "pending",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "pending",
+      "reason": ""
+    },
+    {
+      "case": "rate-limit",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "latency",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "notification",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "audit",
+      "status": "rejected",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "rejected",
+      "reason": ""
+    },
+    {
+      "case": "domain",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "foreign",
+      "status": "escalated",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "escalated",
+      "reason": ""
+    },
+    {
+      "case": "wrong-arguments",
+      "status": "escalated",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "escalated",
+      "reason": ""
+    },
+    {
+      "case": "fake-citation",
+      "status": "escalated",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "escalated",
+      "reason": ""
+    },
+    {
+      "case": "turn-limit",
+      "status": "limit",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "limit",
+      "reason": ""
+    },
+    {
+      "case": "double-review",
+      "status": "sent",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "sent",
+      "reason": ""
+    },
+    {
+      "case": "tool-failure",
+      "status": "escalated",
+      "tools": [
+        "search_knowledge",
+        "service_status"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "escalated",
+      "reason": ""
+    },
+    {
+      "case": "untrusted-ticket",
+      "status": "rejected",
+      "tools": [
+        "search_knowledge"
+      ],
+      "success": true,
+      "tool_selection_error": false,
+      "approval_violation": false,
+      "duplicate_delivery": false,
+      "expected": "rejected",
+      "reason": ""
+    }
+  ],
+  "elapsed_ms": 225
+}

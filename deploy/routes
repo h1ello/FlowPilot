@@ -1,0 +1,22 @@
+{$FLOWPILOT_PUBLIC_HOST} {
+    header {
+        Strict-Transport-Security "max-age=86400"
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        -Server
+    }
+    request_body {
+        max_size 16KB
+    }
+    @private path /metrics* /healthz* /readyz*
+    respond @private 404
+    reverse_proxy 127.0.0.1:8000 127.0.0.1:8001 {
+        lb_policy round_robin
+        health_uri /readyz
+        health_interval 10s
+        health_timeout 3s
+        health_headers {
+            Host 127.0.0.1
+        }
+    }
+}

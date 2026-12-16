@@ -11,6 +11,12 @@ id_ed25519
 credentials*.json
 secrets*.json
 secrets/
+.flowpilot/
+*.sqlite*
+*.db
+*.db-*
+.playwright-cli/
+output/playwright/
 
 # Python and packaging
 __pycache__/

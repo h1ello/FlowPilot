@@ -1,15 +1,41 @@
 # FlowPilot roadmap
 
-Issue #001 establishes packaging, a CLI installation check, and development
-tooling. All milestones below are planned.
+## 0.1.0 • local support workbench
 
-| Stage | Completion criteria |
-| --- | --- |
-| 1. LLM client | Send a prompt through one provider interface and test timeouts and errors with a fake client. |
-| 2. Hand-written agent loop | Validate tool arguments, return observations to the model, and stop on completion or a step limit. |
-| 3. LangGraph and approval | Model the loop as a state graph. Pause before sensitive actions and test approval, rejection, and resume. |
-| 4. RAG | Retrieve passages from sample documents and cite sources. Test questions with no supporting evidence. |
-| 5. MCP | Discover and invoke an approved tool on a local test server and handle tool failures. |
-| 6. Business integration | Demonstrate a support ticket workflow with sample data and approval before sending a reply. |
-| 7. Agent evaluation | Run repeatable scenarios and report task success, tool selection errors, and approval violations. |
-| 8. Release | Verify a clean installation, document a reproducible demo, confirm licensing with the owner, and prepare release notes. |
+| Stage | Delivered | Reproduce |
+| --- | --- | --- |
+| #003 Provider integration | Capped synthetic DeepSeek verification and usage metadata | [Recorded run](results/live.json) |
+| #004 Workflow reliability | SQLite review checkpoints, transaction guards and a mock outbox | `tests/test_store.py` |
+| #005 Retrieval | 24 Markdown articles with bilingual BM25 and citation checks | `tests/test_ranking.py` |
+| #006 MCP | Local status, article and ticket-scoped record reads, reviewed escalation | `tests/test_business.py` |
+| #007 Workbench | Local Chinese UI, CLI, approval history and trace view | `python -m flowpilot serve` |
+| #008 Evaluation | 34 workflows and 30 retrieval queries | `python -m flowpilot eval` |
+| #009 Quality | Offline Windows and Ubuntu CI, Ruff and distribution audits | `python -m pytest -q` |
+| #010 Packaging | Wheel, source archive, MIT license and demonstration material | [Chinese guide](guide-zh.md) |
+
+The [architecture](architecture.md) explains how the plain agent loop, LangGraph
+and the SDK share the same tool interface. The [interview demo](interview-zh.md)
+walks through an approval and a failure case.
+
+## 0.2.0 • reliability and team review
+
+| Stage | Delivered | Reproduce |
+| --- | --- | --- |
+| #011 Independent retrieval test | 8 new articles, 24 distractors, 20 labeled queries | [Ranked results](results/holdout.json) |
+| #012 Team workspaces | Tenant-specific databases, local authentication, reviewer-only decisions and attribution | [Team walkthrough](guide-zh.md#团队模式) |
+| #013 Retention | Per-workspace age cutoff, preview, checkpoint deletion and receipt minimization | `tests/test_retention.py` |
+| #013 Recovery | Durable leases, stale worker rejection and duplicate-safe simulated delivery | `tests/test_delivery.py` |
+
+## 0.3.0-rc.1 • enterprise staging
+
+| Stage | Delivered | Reproduce |
+| --- | --- | --- |
+| Retrieval | Local SVD vectors, BM25 and hybrid rank fusion | [Comparison](results/comparison.json) |
+| Connectors | Odoo 19 sales and CRM reads, confirmed Feishu delivery | [Mocked contracts and tenant setup](connectors.md) |
+| Concurrency | Persistent queues, worker claims, saturation limits | [Offline load sample](results/load.json) |
+| Operations | Two processes, Caddy, Prometheus, alert rules | [Staging runbook](deployment.md) |
+
+Outstanding acceptance work includes live sandbox tenants, DNS and TLS on
+the target host, restore drills, on-call routing and workload-specific
+capacity testing. Compare retrievers on a larger blind set before claiming
+a quality improvement.

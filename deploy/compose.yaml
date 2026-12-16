@@ -1,0 +1,50 @@
+name: flowpilot
+x-app: &app
+  build: ..
+  image: flowpilot:0.3.0rc1
+  network_mode: service:edge
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp:size=128m,mode=1777
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 2m
+  environment:
+    FLOWPILOT_PUBLIC_HOST: ${FLOWPILOT_PUBLIC_HOST:?Set a DNS name}
+    FLOWPILOT_CSRF_KEY_FILE: /run/private/csrf
+    FLOWPILOT_CONNECTORS_DIR: /run/private/connectors
+  volumes:
+    - data:/data
+    - ${FLOWPILOT_PRIVATE:?Set an absolute private directory}:/run/private:ro
+services:
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      FLOWPILOT_PUBLIC_HOST: ${FLOWPILOT_PUBLIC_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./routes:/etc/caddy/routes:ro
+      - certificates:/data
+      - config:/config
+  primary:
+    <<: *app
+  secondary:
+    <<: *app
+    command: ["serve", "--team", "--data-dir", "/data", "--port", "8001"]
+  monitor:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    network_mode: service:edge
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--web.listen-address=127.0.0.1:9090", "--storage.tsdb.retention.time=14d"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - metrics:/prometheus
+volumes:
+  data:
+  certificates:
+  config:
+  metrics:

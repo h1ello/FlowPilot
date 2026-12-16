@@ -2,8 +2,36 @@
 
 **Reliable AI Agent for Business Automation**
 
-FlowPilot is a personal project exploring how an AI agent can carry out business
-tasks with explicit approval for sensitive actions and measurable outcomes.
+FlowPilot turns a support ticket into a cited reply for human review.
+The default demo runs locally without an API key. All delivery is simulated.
+
+## Quick start
+
+From the repository root in Conda-enabled PowerShell, run these commands for
+a new environment. For an existing environment, see [installation](#install-with-conda).
+
+```powershell
+conda env create -f environment.yml
+conda activate flowpilot
+python -m flowpilot demo
+python -m flowpilot eval
+```
+
+The sample ticket reports 30 employees unable to sign in. Review the draft
+against article `KB-101` and incident `INC-42` before typing `approve`.
+The simulated outbox should contain one item after approval and zero after rejection.
+
+```mermaid
+flowchart LR
+    T[Ticket] --> A[Agent]
+    A --> R[Article search / MCP status]
+    R --> A
+    A --> C{Sources match?}
+    C -->|No| E[Escalate]
+    C -->|Yes| H{Human review}
+    H -->|Approve| O[Simulated outbox]
+    H -->|Reject| X[Stop]
+```
 
 ## Current status
 
@@ -33,6 +61,17 @@ uses the retrieved passage and local MCP status. LangGraph pauses before
 delivery. Type `approve` to add the draft to a simulated outbox. All other
 interactive responses reject it. Checkpoints last only for this process.
 Use `--live` only to send ticket text to your configured model provider.
+Live mode requires a tool-capable model and interactive review. The offline
+policy is deterministic. Citation checks compare source IDs and cannot verify
+every claim. An operator must still check the draft.
+
+```powershell
+python -m flowpilot demo --ticket "invoice request" --decision reject
+python -m flowpilot demo --ticket "office furniture"
+```
+
+The first run ends in `rejected`. The second ends in `escalated` because
+there is no matching article. Both leave the simulated outbox empty.
 
 ## Evaluate offline
 
@@ -45,10 +84,10 @@ See the [roadmap](docs/roadmap.md) for milestones and acceptance criteria.
 ## Project layout
 
 ```text
-src/flowpilot/       Installation check and configuration loader
+src/flowpilot/       CLI, configuration, agent, support graph, MCP and evaluation
 src/flowpilot/llm/   Chat client, response types, and exceptions
 examples/chat.py     Live customer support example
-tests/               Offline client tests and smoke tests
+tests/               Offline unit, workflow, MCP and CLI tests
 docs/roadmap.md      Planned milestones
 pyproject.toml       Packaging, dev dependencies, pytest and Ruff
 environment.yml      Conda environment
@@ -133,3 +172,8 @@ python examples/chat.py
 
 The example prints the model, reply, input/output/total tokens when available,
 and elapsed request time. It does not take action on customer accounts.
+
+## Build and license
+
+Run `python -m build` to generate a wheel and source archive under `dist/`.
+See the [release notes](CHANGELOG.md) and [MIT license](LICENSE).

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0rc1 - 2026-12-16
+
 ### Fixed
 
 - Require HTTPS for remote LLM endpoints and reject invalid ports, embedded
@@ -12,13 +14,9 @@
 ### Added
 
 - Offline regression report for task success, tool selection and approval violations.
-
 - LangGraph ticket workflow with source checks, review interrupts, and a simulated outbox.
-
 - Bilingual passage retrieval and a read-only status server with MCP discovery.
-
 - Bounded function calling with argument validation and tool observations.
-
 - Synchronous OpenAI-compatible chat client with DeepSeek defaults, structured
   responses, optional token usage, and sanitized provider errors.
 - Environment configuration, a live customer support example, and offline SDK tests.

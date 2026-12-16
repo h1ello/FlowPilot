@@ -2,6 +2,7 @@
 
 import asyncio
 import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from mcp import ClientSession, StdioServerParameters
@@ -16,6 +17,7 @@ async def _lookup(service: str) -> str:
         params = StdioServerParameters(
             command=sys.executable,
             args=["-X", "utf8", "-m", "flowpilot.mcp_server"],
+            env={"PYTHONPATH": str(Path(__file__).resolve().parents[1])},
             cwd=workdir,
         )
         async with stdio_client(params) as streams, ClientSession(*streams) as session:

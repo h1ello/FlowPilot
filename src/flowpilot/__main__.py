@@ -7,6 +7,12 @@ from contextlib import nullcontext
 
 
 def main() -> None:
+    if (
+        sys.platform == "win32"
+        and sys.stdout is sys.__stdout__
+        and not sys.stdout.isatty()
+    ):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="flowpilot")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("eval", help="Run offline workflow regression cases")
@@ -15,6 +21,8 @@ def main() -> None:
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
     demo.add_argument("--decision", choices=["approve", "reject"])
     args = parser.parse_args()
+    if args.command == "demo" and args.live and args.decision is not None:
+        parser.error("Review a live draft interactively before deciding.")
     if args.command is None:
         print("FlowPilot 启动成功了✌️ ✌️ ✌️")
         return

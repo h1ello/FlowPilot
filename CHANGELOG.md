@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a separate document holdout evaluation with ranked evidence.
+
 ## 0.1.0 - 2026-12-16
 
 ### Added

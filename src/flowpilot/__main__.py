@@ -22,11 +22,17 @@ def main() -> None:
         "eval", help="Run offline workflow regression cases"
     )
     evaluation.add_argument("--format", choices=["json", "markdown"], default="json")
+    commands.add_parser("holdout", help="Measure retrieval on independent documents")
     demo = commands.add_parser("demo", help="Review a fictional support reply")
     demo.add_argument("--ticket", default="30 名员工无法登录系统，已影响正常办公。")
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
     demo.add_argument("--decision", choices=["approve", "reject"])
     args = parser.parse_args()
+    if args.command == "holdout":
+        from flowpilot.holdout import holdout_report
+
+        print(json.dumps(holdout_report(), indent=2, ensure_ascii=False))
+        return
     if args.command == "serve":
         from pathlib import Path
 

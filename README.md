@@ -139,6 +139,10 @@ python -m pip install -e ".[dev]"
 
 ## Verify offline
 
+Run `python -m flowpilot holdout` for a separate benchmark on eight unseen
+synthetic articles alongside the original 24 distractors. It uses the same
+BM25 parameters and includes paraphrases and out-of-domain negatives.
+
 The CI workflow runs the same checks on Windows and Ubuntu with Python 3.11.
 No provider keys are needed. External graph tracing is disabled.
 

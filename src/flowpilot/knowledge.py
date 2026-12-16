@@ -42,31 +42,44 @@ def tokens(text: str) -> list[str]:
 
 
 CORPUS = load(Path(__file__).with_name("kb"))
-INDEX = [Counter(tokens(" ".join([doc.title, *doc.terms, doc.text]))) for doc in CORPUS]
-FREQUENCY = Counter(term for row in INDEX for term in row)
-MEAN_LENGTH = sum(row.total() for row in INDEX) / len(INDEX)
 
 
-def retrieve(query: str, k: int = 3) -> list[Passage]:
-    if k <= 0:
-        return []
-    terms = set(tokens(query))
-    scores = []
-    for doc, row in zip(CORPUS, INDEX, strict=True):
-        # Avoid accepting incidental word overlap in instructions as evidence.
-        if not any(t in terms if t.isascii() else t in query for t in doc.terms):
-            continue
-        norm = 1.2 * (0.25 + 0.75 * row.total() / MEAN_LENGTH)
-        score = sum(
-            math.log(1 + (len(INDEX) - FREQUENCY[t] + 0.5) / (FREQUENCY[t] + 0.5))
-            * row[t]
-            * 2.2
-            / (row[t] + norm)
-            for t in sorted(terms & row.keys())
-        )
-        if score >= 0.8:
-            scores.append((score, doc))
-    return [doc for _, doc in sorted(scores, key=lambda x: -x[0])[:k]]
+class Index:
+    def __init__(self, docs: list[Passage]):
+        self.docs = docs
+        self.rows = [
+            Counter(tokens(" ".join([d.title, *d.terms, d.text]))) for d in docs
+        ]
+        self.frequency = Counter(term for row in self.rows for term in row)
+        self.mean_length = sum(row.total() for row in self.rows) / len(docs)
+
+    def retrieve(self, query: str, k: int = 3) -> list[Passage]:
+        if k <= 0:
+            return []
+        terms = set(tokens(query))
+        scores = []
+        for doc, row in zip(self.docs, self.rows, strict=True):
+            # Avoid accepting incidental word overlap in instructions as evidence.
+            if not any(t in terms if t.isascii() else t in query for t in doc.terms):
+                continue
+            norm = 1.2 * (0.25 + 0.75 * row.total() / self.mean_length)
+            score = sum(
+                math.log(
+                    1
+                    + (len(self.rows) - self.frequency[t] + 0.5)
+                    / (self.frequency[t] + 0.5)
+                )
+                * row[t]
+                * 2.2
+                / (row[t] + norm)
+                for t in sorted(terms & row.keys())
+            )
+            if score >= 0.8:
+                scores.append((score, doc))
+        return [doc for _, doc in sorted(scores, key=lambda x: -x[0])[:k]]
+
+
+retrieve = Index(CORPUS).retrieve
 
 
 def search(query: str) -> str:

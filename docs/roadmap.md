@@ -17,9 +17,16 @@ The [architecture](architecture.md) explains how the plain agent loop, LangGraph
 and the SDK share the same tool interface. The [interview demo](interview-zh.md)
 walks through an approval and a failure case.
 
-## Future work
+## 0.2.0 • reliability and team review
 
-- Evaluate a held-out document set before considering embedding retrieval.
-- Add tenant isolation, authenticated reviewers and retention controls before accepting customer data.
-- Introduce durable job leases and downstream idempotency before real delivery.
-- Publishing, cloud deployment and real business connectors remain outside the local demo.
+| Stage | Delivered | Reproduce |
+| --- | --- | --- |
+| #011 Independent retrieval test | 8 new articles, 24 distractors, 20 labeled queries | [Ranked results](results/holdout.json) |
+| #012 Team workspaces | Tenant-specific databases, local authentication, reviewer-only decisions and attribution | [Team walkthrough](guide-zh.md#团队模式) |
+| #013 Retention | Per-workspace age cutoff, preview, checkpoint deletion and receipt minimization | `tests/test_retention.py` |
+| #013 Recovery | Durable leases, stale worker rejection and duplicate-safe simulated delivery | `tests/test_delivery.py` |
+
+The local engineering milestones are complete. The holdout exposed two
+paraphrase misses and a false positive. Compare alternate retrievers on a
+new blind set before replacing BM25. Publishing, cloud hosting, real
+customer data and third-party business delivery are outside this project.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-16
+
+### Added
+
 - Added durable dispatch leases, an idempotent receiver, interrupted-run
   reconciliation and a dry-run-first retention command.
 

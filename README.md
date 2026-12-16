@@ -5,6 +5,10 @@
 FlowPilot turns a support ticket into a cited reply for human review.
 The default demo runs locally without an API key. All delivery is simulated.
 
+Version 0.2 adds [team review](#optional-local-team-workspace),
+tenant isolation, leased dispatch, and retention controls. The single-user
+demo does not require a password. Use a separate team workspace to test roles.
+
 [中文指南](docs/guide-zh.md) · [Architecture](docs/architecture.md) ·
 [Evaluation data](docs/results/offline.json) · [Interview walkthrough](docs/interview-zh.md)
 
@@ -169,6 +173,9 @@ See [operating boundaries](docs/architecture.md) before deleting records.
 Run `python -m flowpilot holdout` for a separate benchmark on eight unseen
 synthetic articles alongside the original 24 distractors. It uses the same
 BM25 parameters and includes paraphrases and out-of-domain negatives.
+The [holdout run](docs/results/holdout.json) found 14 of 16 desired articles
+in the first three results and abstained on 3 of 4 unsupported queries.
+These figures are separate from the original 30-query regression set.
 
 The CI workflow runs the same checks on Windows and Ubuntu with Python 3.11.
 No provider keys are needed. External graph tracing is disabled.

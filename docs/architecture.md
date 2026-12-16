@@ -58,6 +58,8 @@ erDiagram
   TICKETS ||--o| RUNS : starts
   RUNS ||--o| DECISIONS : receives
   RUNS ||--o| OUTBOX : queues
+  OUTBOX ||--o| DISPATCH : leases
+  DISPATCH ||--o| RECEIPTS : acknowledges
   RUNS ||--o{ CHECKPOINTS : resumes
   TICKETS { int id PK }
   RUNS { string id PK }
@@ -72,13 +74,50 @@ An immediate SQLite transaction serializes approval, status updates and outbox
 insertion. Unique run keys prevent duplicate decisions and deliveries. A graph
 resume can complete before the ledger transaction commits. Retrying the same
 decision can reconcile a matching completed checkpoint. The databases do not
-provide a distributed transaction. Real delivery needs durable dispatch,
-authenticated reviewers and downstream idempotency keys.
+provide a distributed transaction.
+
+## Local team and recovery model
+
+The trusted machine operator provisions accounts using the CLI. A team
+workspace authenticates HTTP Basic credentials against salted PBKDF2-SHA256
+digests at 600,000 iterations. The registry binds each username to one tenant.
+Re-provisioning rotates credentials and can change the role. Separate processes
+or browser profiles avoid sharing cached credentials. Use loopback only.
+The host filesystem and administrators are trusted. There is no remote login
+service, TLS termination, production RBAC or per-tenant provider billing.
+
+The server derives the workspace from the authenticated identity. Ticket,
+evaluation, checkpoint and receiver databases are partitioned by tenant.
+Only a reviewer can approve, reject or escalate. An operator can create and
+run tickets. The application associates decisions with a server-side username.
+Single-user mode labels decisions as demo. Old decisions retain a null reviewer.
+
+Model runs have a 15-minute deadline for recovery. An expired run with an
+interrupted review checkpoint becomes pending again. Other unfinished runs
+become failed without replaying model requests. Start a new ticket to retry.
+The terminal update only succeeds while the ledger still says running.
+
+Approval inserts an outbox row and a dispatch row in one transaction. The
+sender claims a 60-second lease with a random token, records an effect in
+an independent simulated receiver database, then acknowledges with the same
+token. Expired tokens cannot finish work. A second delivery with the same
+run ID and payload returns the previous effect. A different payload is
+rejected. Historical outbox entries have no dispatch row and are not replayed.
+Sent means queued locally. The separate receipt confirms simulated delivery.
+
+Recovery runs on first access after startup or on explicit CLI invocation.
+There is no unattended background scheduler. Run maintenance with the server
+stopped. Retention excludes new, running, pending and unacknowledged tickets.
+The cutoff uses the latest of run start, decision and receipt completion, in UTC.
+Pruning removes expired business rows, checkpoints, writes and evaluation reports.
+Only opaque receipt keys remain for deduplication. Backups, SQLite journals,
+account data and exported files require their own lifecycle policies.
 
 ## HTTP boundary
 
 The browser sends its page token as `X-CSRF-Token` with matching Origin for
-every POST. Only loopback hosts are accepted. This does not authenticate users.
+every POST. Only loopback hosts are accepted. Team tokens bind the tenant,
+account and role. CSRF protection is separate from identity verification.
 
 | Method | Endpoint | Input or result |
 | --- | --- | --- |

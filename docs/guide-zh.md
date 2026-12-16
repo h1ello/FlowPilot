@@ -76,4 +76,36 @@ python -m ruff format --check .
 | 模型连接失败 | 核对网络、可信证书、模型名称及服务地址，不要关闭 TLS 校验 |
 | 进程在运行中被中断 | 新建工单重新运行。当前支持待审批恢复，不自动重放中断的计费请求 |
 
-这是单用户本地演示。数据库含业务正文，脱敏规则无法识别所有隐私信息，请勿使用真实客户数据或对公网开放。
+数据库含业务正文，脱敏规则无法识别所有隐私信息。单机演示和团队模式都只适用于本地虚构数据，不要对公网开放。
+
+## 团队模式
+
+保留原工作区，使用独立目录演示两个租户。请在本机交互终端分别设置至少 12 个字符的不同密码，用户名在整个团队目录内唯一。
+
+```powershell
+python -m flowpilot member east amy operator --data-dir .flowpilot/team
+python -m flowpilot member east ben reviewer --data-dir .flowpilot/team
+python -m flowpilot member west chen reviewer --data-dir .flowpilot/team
+python -m flowpilot serve --team --data-dir .flowpilot/team --port 8030
+```
+
+使用不同浏览器配置文件访问 http://127.0.0.1:8030。amy 创建并运行工单，ben 可在同一租户审批，chen 看不到该工单。浏览器会缓存 HTTP Basic 凭据。重复执行同一账号的 member 命令可重置密码或修改角色。已存在成员库时，启动服务自动启用认证。
+
+![审批人和模拟回执](images/team-review.png)
+
+## 恢复与保留
+
+重启后首次访问工作区会检查过期任务，也可以在停服后手动执行。下面的命令只针对 east 租户。单机模式省略团队目录和租户参数。
+
+```powershell
+python -m flowpilot recover --data-dir .flowpilot/team --tenant east
+python -m flowpilot prune --days 30 --data-dir .flowpilot/team --tenant east
+```
+
+模型任务过期时间为 15 分钟，模拟投递租约为 60 秒。恢复时只恢复已有审批检查点或重试模拟投递，不自动重放真实模型请求。未过期的任务需要在到期后重新执行恢复。
+
+清理默认只预览数量。确认已备份、停止工作台并核对租户后，才可在清理命令后加 `--apply`。清理会移除超过期限的已结束工单、审批、检查点及评估报告。保留待审核、未确认投递和运行中的记录。模拟接收端只保留用于防重的随机编号。不会清理账号和导出的文件。
+
+## 独立检索评估
+
+执行 `python -X utf8 -m flowpilot holdout`。新增的 8 篇测试文档只在独立评估时与原有 24 篇文档共同建索引。可在[结果明细](results/holdout.json)检查同义改写漏检和无关问题误检。

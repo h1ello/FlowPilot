@@ -1,0 +1,6 @@
+{
+    admin off
+    local_certs
+}
+
+import /etc/caddy/routes

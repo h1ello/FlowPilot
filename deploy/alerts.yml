@@ -1,0 +1,17 @@
+groups:
+  - name: flowpilot
+    rules:
+      - alert: FlowPilotUnavailable
+        expr: up{job="flowpilot"} == 0
+        for: 1m
+      - alert: FlowPilotQueuePressure
+        expr: max(flowpilot_queue) > 96
+        for: 5m
+      - alert: FlowPilotWorkerFailure
+        expr: increase(flowpilot_worker_errors_total[5m]) > 0 or increase(flowpilot_jobs_total{status="failed"}[5m]) > 0
+      - alert: FlowPilotHttpFailures
+        expr: sum(rate(flowpilot_http_seconds_count{code=~"5.."}[5m])) / sum(rate(flowpilot_http_seconds_count[5m])) > 0.02
+        for: 5m
+      - alert: FlowPilotSlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(flowpilot_http_seconds_bucket[5m]))) > 2
+        for: 5m

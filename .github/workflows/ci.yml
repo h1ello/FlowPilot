@@ -36,3 +36,12 @@ jobs:
       - run: python -m flowpilot eval --format markdown
       - run: python -m build
       - run: python scripts/check_artifacts.py
+
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/check_deploy.sh

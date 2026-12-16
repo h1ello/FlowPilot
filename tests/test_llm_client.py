@@ -86,6 +86,30 @@ def test_chat(transport, completion):
     }
 
 
+def test_sdk_tool_round_trip(transport, completion):
+    from flowpilot.agent import Tool, run_agent
+
+    sdk, handler = transport
+    final = httpx.Response(200, json=completion)
+    call = {
+        "id": "c1",
+        "type": "function",
+        "function": {"name": "lookup", "arguments": '{"query":"Hello"}'},
+    }
+    completion["choices"][0].update(
+        message={"role": "assistant", "content": None, "tool_calls": [call]},
+        finish_reason="tool_calls",
+    )
+    handler.side_effect = [httpx.Response(200, json=completion), final]
+    tool = Tool("lookup", "Look up text", "query", str.upper)
+    history = run_agent(LLMClient(LLMConfig(KEY), client=sdk), "Hello", [tool])
+    body = json.loads(handler.call_args.args[0].content)
+    assert body["tools"] == [tool.schema()]
+    assert body["messages"][1]["tool_calls"] == [call]
+    assert json.loads(body["messages"][2]["content"]) == {"result": "HELLO"}
+    assert history[-1]["content"] == "Hello!"
+
+
 @pytest.mark.parametrize(
     "url",
     [

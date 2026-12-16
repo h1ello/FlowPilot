@@ -11,6 +11,8 @@
 
 ### Added
 
+- Bounded function calling with argument validation and tool observations.
+
 - Synchronous OpenAI-compatible chat client with DeepSeek defaults, structured
   responses, optional token usage, and sanitized provider errors.
 - Environment configuration, a live customer support example, and offline SDK tests.

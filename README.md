@@ -19,8 +19,10 @@ response errors are exposed as subclasses of `LLMError`.
 
 ## Planned capabilities
 
-Next steps include a hand-written agent loop with tool calling,
-LangGraph for workflow state and human approval, retrieval-augmented
+The hand-written loop in `flowpilot.agent.run_agent` supports allowlisted
+read-only tools and returns a transcript. It stops after five turns by default.
+
+Next steps include LangGraph for workflow state and human approval, retrieval-augmented
 generation (RAG) for grounded answers, and Model Context Protocol (MCP) for tool
 integration. A business workflow and an evaluation suite will follow.
 See the [roadmap](docs/roadmap.md) for milestones and acceptance criteria.

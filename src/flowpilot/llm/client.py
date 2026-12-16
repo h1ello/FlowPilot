@@ -64,7 +64,37 @@ class LLMClient:
             if not isinstance(content, str) or not content.strip():
                 raise ValueError("Each message must contain non-empty text.")
 
-        options = {}
+        return _parse_response(self._complete(messages))
+
+    def tool_turn(self, messages: list[dict], tools: list[dict]) -> dict:
+        """Request one assistant turn, preserving function calls for replay."""
+        response = self._complete(messages, tools=tools)
+        try:
+            message = response.choices[0].message
+            if not message.tool_calls:
+                return {
+                    "role": "assistant",
+                    "content": _parse_response(response).content,
+                }
+            return {
+                "role": "assistant",
+                "content": message.content,
+                "tool_calls": [
+                    {
+                        "id": call.id,
+                        "type": "function",
+                        "function": {
+                            "name": call.function.name,
+                            "arguments": call.function.arguments,
+                        },
+                    }
+                    for call in message.tool_calls
+                ],
+            }
+        except (AttributeError, IndexError, TypeError):
+            raise InvalidResponseError("Malformed tool completion.") from None
+
+    def _complete(self, messages: Sequence, **options) -> ChatCompletion:
         # An injected SDK client may target a different provider.
         host = urlsplit(self.config.base_url).hostname
         sdk_host = getattr(getattr(self._client, "base_url", None), "host", None)
@@ -74,7 +104,7 @@ class LLMClient:
             options["extra_body"] = {"thinking": {"type": "disabled"}}
 
         try:
-            response = self._client.chat.completions.create(
+            return self._client.chat.completions.create(
                 model=self.config.model,
                 messages=list(messages),
                 stream=False,
@@ -92,8 +122,6 @@ class LLMClient:
             raise InvalidResponseError("Invalid LLM response.") from None
         except openai.OpenAIError:
             raise LLMError("LLM request failed.") from None
-
-        return _parse_response(response)
 
 
 def _parse_response(response: ChatCompletion) -> LLMResponse:

@@ -8,7 +8,7 @@ from flowpilot.llm.exceptions import LLMError
 
 def main() -> None:
     try:
-        with LLMClient() as client:
+        with LLMClient.live() as client:
             start = perf_counter()
             response = client.chat(
                 [

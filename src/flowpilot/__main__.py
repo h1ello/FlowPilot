@@ -40,7 +40,7 @@ def main() -> None:
     from flowpilot.support import DemoModel, TicketRun
 
     try:
-        with LLMClient() if args.live else nullcontext(DemoModel()) as model:
+        with LLMClient.live() if args.live else nullcontext(DemoModel()) as model:
             run = TicketRun(model)
             state = run.start(args.ticket)
     except (LLMError, ValueError) as error:

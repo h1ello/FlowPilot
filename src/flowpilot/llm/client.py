@@ -1,6 +1,9 @@
 """Synchronous, non-streaming chat completions."""
 
-from collections.abc import Sequence
+import ssl
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from time import perf_counter
 from types import TracebackType
 from typing import Self
 from urllib.parse import urlsplit
@@ -21,11 +24,39 @@ from flowpilot.llm.types import LLMResponse, TokenUsage
 
 
 class LLMClient:
+    @classmethod
+    @contextmanager
+    def live(
+        cls, *, reserve: Callable[[], None] | None = None, deepseek_only: bool = False
+    ) -> Iterator[Self]:
+        """Use the OS trust store and disable redirects for interactive requests."""
+        config = LLMConfig.from_env()
+        if deepseek_only and urlsplit(config.base_url).hostname != "api.deepseek.com":
+            raise LLMError("Expected the DeepSeek API host.")
+        with openai.OpenAI(
+            api_key=config.api_key,
+            base_url=config.base_url,
+            timeout=config.timeout,
+            max_retries=0,
+            http_client=openai.DefaultHttpxClient(
+                follow_redirects=False, verify=ssl.create_default_context()
+            ),
+        ) as sdk:
+            yield cls(config, client=sdk, reserve=reserve, max_tokens=512)
+
     def __init__(
-        self, config: LLMConfig | None = None, *, client: openai.OpenAI | None = None
+        self,
+        config: LLMConfig | None = None,
+        *,
+        client: openai.OpenAI | None = None,
+        reserve: Callable[[], None] | None = None,
+        max_tokens: int | None = None,
     ) -> None:
         self.config = config if config is not None else LLMConfig.from_env()
         self._owns_client = client is None
+        self._reserve = reserve
+        self._max_tokens = max_tokens
+        self.metrics: list[dict] = []
         self._client = (
             client
             if client is not None
@@ -103,8 +134,13 @@ class LLMClient:
         ):
             options["extra_body"] = {"thinking": {"type": "disabled"}}
 
+        if self._max_tokens is not None:
+            options["max_tokens"] = self._max_tokens
+        if self._reserve:
+            self._reserve()
+        start = perf_counter()
         try:
-            return self._client.chat.completions.create(
+            response = self._client.chat.completions.create(
                 model=self.config.model,
                 messages=list(messages),
                 stream=False,
@@ -122,6 +158,25 @@ class LLMClient:
             raise InvalidResponseError("Invalid LLM response.") from None
         except openai.OpenAIError:
             raise LLMError("LLM request failed.") from None
+
+        choices = getattr(response, "choices", None)
+        usage = getattr(response, "usage", None)
+        self.metrics.append(
+            {
+                "model": getattr(response, "model", None),
+                "elapsed_ms": round((perf_counter() - start) * 1000),
+                "finish_reason": getattr(choices[0], "finish_reason", None)
+                if isinstance(choices, list) and choices
+                else None,
+                "usage": {
+                    key: getattr(usage, key, None)
+                    for key in ("prompt_tokens", "completion_tokens", "total_tokens")
+                }
+                if usage
+                else None,
+            }
+        )
+        return response
 
 
 def _parse_response(response: ChatCompletion) -> LLMResponse:

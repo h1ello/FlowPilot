@@ -132,6 +132,10 @@ transport so SDK requests never reach a provider.
 
 ## Configure and run the live example
 
+For a paid, synthetic DeepSeek integration check, run `python examples/verify_live.py`.
+It reserves at most six requests across runs in the same working directory,
+limits each completion to 512 tokens and prints metrics without reply text.
+
 For an editable install, copy `.env.example` to `.env` in the repository root
 if you do not already have one. Set the key locally and keep the file out of
 Git. Existing environment variables take precedence, including empty values.

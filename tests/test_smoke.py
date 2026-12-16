@@ -10,10 +10,10 @@ def test_import() -> None:
 
 def test_module_cli() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "flowpilot"],
+        [sys.executable, "-X", "utf8", "-m", "flowpilot"],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
         timeout=10,
     )
-    assert result.stdout.strip() == "FlowPilot is installed."
+    assert result.stdout.strip() == "FlowPilot 启动成功了✌️ ✌️ ✌️"

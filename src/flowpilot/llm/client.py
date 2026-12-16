@@ -1,0 +1,122 @@
+"""Synchronous, non-streaming chat completions."""
+
+from collections.abc import Sequence
+from types import TracebackType
+from typing import Self
+from urllib.parse import urlsplit
+
+import openai
+from openai.types.chat import ChatCompletion, ChatCompletionMessageParam
+
+from flowpilot.config import LLMConfig
+from flowpilot.llm.exceptions import (
+    AuthenticationError,
+    InvalidResponseError,
+    LLMConnectionError,
+    LLMError,
+    LLMTimeoutError,
+    RateLimitError,
+)
+from flowpilot.llm.types import LLMResponse, TokenUsage
+
+
+class LLMClient:
+    def __init__(
+        self, config: LLMConfig | None = None, *, client: openai.OpenAI | None = None
+    ) -> None:
+        self.config = config if config is not None else LLMConfig.from_env()
+        self._owns_client = client is None
+        self._client = (
+            client
+            if client is not None
+            else openai.OpenAI(
+                api_key=self.config.api_key,
+                base_url=self.config.base_url,
+                timeout=self.config.timeout,
+                max_retries=0,
+            )
+        )
+
+    def close(self) -> None:
+        """Release an internally created SDK client at most once."""
+        if self._owns_client:
+            self._client.close()
+            self._owns_client = False
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.close()
+
+    def chat(self, messages: Sequence[ChatCompletionMessageParam]) -> LLMResponse:
+        if not messages:
+            raise ValueError("At least one message is required.")
+        for message in messages:
+            if message.get("role") not in ("system", "user", "assistant"):
+                raise ValueError("Unsupported message role.")
+            content = message.get("content")
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("Each message must contain non-empty text.")
+
+        options = {}
+        # An injected SDK client may target a different provider.
+        host = urlsplit(self.config.base_url).hostname
+        sdk_host = getattr(getattr(self._client, "base_url", None), "host", None)
+        if host == "api.deepseek.com" and (
+            not isinstance(sdk_host, str) or sdk_host == host
+        ):
+            options["extra_body"] = {"thinking": {"type": "disabled"}}
+
+        try:
+            response = self._client.chat.completions.create(
+                model=self.config.model,
+                messages=list(messages),
+                stream=False,
+                **options,
+            )
+        except openai.AuthenticationError:
+            raise AuthenticationError("LLM authentication failed.") from None
+        except openai.APITimeoutError:
+            raise LLMTimeoutError("LLM request timed out.") from None
+        except openai.RateLimitError:
+            raise RateLimitError("LLM rate limit reached.") from None
+        except openai.APIConnectionError:
+            raise LLMConnectionError("Could not connect to the LLM provider.") from None
+        except (openai.APIResponseValidationError, ValueError):
+            raise InvalidResponseError("Invalid LLM response.") from None
+        except openai.OpenAIError:
+            raise LLMError("LLM request failed.") from None
+
+        return _parse_response(response)
+
+
+def _parse_response(response: ChatCompletion) -> LLMResponse:
+    if not getattr(response, "choices", None):
+        raise InvalidResponseError("LLM response has no choices.")
+    try:
+        choice = response.choices[0]
+        content = choice.message.content
+        model = response.model
+        if not isinstance(content, str) or not content.strip():
+            raise InvalidResponseError("LLM response contains no text.")
+        if not isinstance(model, str) or not model.strip():
+            raise InvalidResponseError("LLM response has no model name.")
+
+        usage = None
+        raw = getattr(response, "usage", None)
+        if raw is not None:
+            counts = (raw.prompt_tokens, raw.completion_tokens, raw.total_tokens)
+            if any(type(count) is not int or count < 0 for count in counts):
+                raise InvalidResponseError("Invalid token usage.")
+            usage = TokenUsage(*counts)
+        return LLMResponse(
+            content, model, usage, getattr(choice, "finish_reason", None)
+        )
+    except (AttributeError, IndexError, KeyError, TypeError):
+        raise InvalidResponseError("Malformed LLM response.") from None

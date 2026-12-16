@@ -2,7 +2,7 @@
 
 
 def main() -> None:
-    print("FlowPilot is installed.")
+    print("FlowPilot 启动成功了✌️ ✌️ ✌️")
 
 
 if __name__ == "__main__":

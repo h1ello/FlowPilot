@@ -7,14 +7,20 @@ tasks with explicit approval for sensitive actions and measurable outcomes.
 
 ## Current status
 
-Issue #001 provides an installable Python package, a command-line installation
-check, smoke tests, and Ruff configuration. The CLI prints a confirmation and
-exits. It needs no API key and makes no network calls.
+FlowPilot includes an offline installation check and a synchronous LLM client.
+`LLMClient.chat()` accepts text messages with system, user, and assistant roles.
+It uses the OpenAI Python SDK to send one non-streaming chat completion with
+SDK retries disabled. DeepSeek is the default provider.
+
+The returned `LLMResponse` contains the reply, the provider's model name,
+the finish reason, and token usage. Missing usage is represented by `None`.
+Configuration, authentication, timeout, rate limit, connection, and invalid
+response errors are exposed as subclasses of `LLMError`.
 
 ## Planned capabilities
 
-Start with a small LLM client and a hand-written agent loop with tool calling.
-Then explore LangGraph for workflow state and human approval, retrieval-augmented
+Next steps include a hand-written agent loop with tool calling,
+LangGraph for workflow state and human approval, retrieval-augmented
 generation (RAG) for grounded answers, and Model Context Protocol (MCP) for tool
 integration. A business workflow and an evaluation suite will follow.
 See the [roadmap](docs/roadmap.md) for milestones and acceptance criteria.
@@ -22,12 +28,14 @@ See the [roadmap](docs/roadmap.md) for milestones and acceptance criteria.
 ## Project layout
 
 ```text
-src/flowpilot/       Python package and module entry point
-tests/               Smoke tests
+src/flowpilot/       Installation check and configuration loader
+src/flowpilot/llm/   Chat client, response types, and exceptions
+examples/chat.py     Live customer support example
+tests/               Offline client tests and smoke tests
 docs/roadmap.md      Planned milestones
 pyproject.toml       Packaging, dev dependencies, pytest and Ruff
 environment.yml      Conda environment
-.env.example         Placeholder settings for future integrations
+.env.example         Local LLM configuration template
 .gitignore           Local files excluded from Git
 AGENTS.md            Coding and review guidelines
 CHANGELOG.md         Unreleased changes
@@ -53,14 +61,58 @@ conda activate flowpilot
 python -m pip install -e ".[dev]"
 ```
 
-## Run and verify
+## Verify offline
 
 ```powershell
 python -m flowpilot
-python -m pytest
+python -m pytest -v
 python -m ruff check .
 python -m ruff format --check .
 ```
 
-The expected CLI output is `FlowPilot is installed.` The smoke tests check
-the package import and run the CLI in a separate Python process.
+The CLI prints a FlowPilot startup confirmation. These checks need no
+API key. Client tests isolate environment settings and use a mock HTTP
+transport so SDK requests never reach a provider.
+
+## Configure and run the live example
+
+For an editable install, copy `.env.example` to `.env` in the repository root
+if you do not already have one. Set the key locally and keep the file out of
+Git. Existing environment variables take precedence, including empty values.
+Settings are loaded when you create a client without an explicit configuration.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `LLM_API_KEY` | Required | Key for the selected provider |
+| `LLM_BASE_URL` | `https://api.deepseek.com` | OpenAI-compatible endpoint |
+| `LLM_MODEL` | `deepseek-flash` | Model ID available to your account |
+| `LLM_TIMEOUT` | `30` | Finite positive timeout in seconds |
+
+For another provider, change the endpoint, model, and key together.
+Only requests to `api.deepseek.com` include the instruction to disable thinking.
+Use HTTPS for remote endpoints. HTTP is allowed only for `localhost`,
+`127.0.0.1`, and `[::1]`. API paths such as `/v1` are preserved. If specified,
+the port must be between 1 and 65535. Keep credentials, query strings, and
+fragments out of the base URL.
+
+Use a context manager to release the SDK connection pool even if a request
+fails. You can also call `close()` explicitly more than once. If you supply
+an SDK client via `client=`, you remain responsible for closing it.
+
+```python
+from flowpilot.llm.client import LLMClient
+
+with LLMClient() as client:
+    response = client.chat([{"role": "user", "content": "Hello"}])
+    print(response.content)
+```
+
+The following command sends a fictional login incident to the configured
+provider and may incur charges. Run it only when you want a live response.
+
+```powershell
+python examples/chat.py
+```
+
+The example prints the model, reply, input/output/total tokens when available,
+and elapsed request time. It does not take action on customer accounts.

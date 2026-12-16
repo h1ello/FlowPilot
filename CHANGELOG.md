@@ -2,8 +2,18 @@
 
 ## Unreleased
 
+### Fixed
+
+- Require HTTPS for remote LLM endpoints and reject invalid ports, embedded
+  credentials, query strings, and fragments without exposing the URL in errors.
+- Close internally created SDK clients on context exit, including exceptional
+  exits. Repeated closes are safe and injected clients remain open.
+
 ### Added
 
+- Synchronous OpenAI-compatible chat client with DeepSeek defaults, structured
+  responses, optional token usage, and sanitized provider errors.
+- Environment configuration, a live customer support example, and offline SDK tests.
 - Python package with a minimal `python -m flowpilot` installation check.
 - Conda setup, editable installation, pytest smoke tests, and Ruff checks.
 - Example configuration, Git ignore rules, project guide, and roadmap.

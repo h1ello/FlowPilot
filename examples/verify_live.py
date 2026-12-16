@@ -1,5 +1,6 @@
 """Opt-in provider check using only synthetic inputs. Never prints response text."""
 
+import argparse
 import json
 import logging
 import os
@@ -23,12 +24,25 @@ def reserve() -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--invoice",
+        action="store_true",
+        help="Run only the synthetic invoice tool workflow",
+    )
+    options = parser.parse_args()
     logging.disable(logging.CRITICAL)
     os.environ.update(LANGSMITH_TRACING="false", LANGCHAIN_TRACING_V2="false")
     with LLMClient.live(reserve=reserve, deepseek_only=True) as client:
         try:
-            client.chat([{"role": "user", "content": "Reply with OK."}])
-            state = TicketRun(client).start("30 名员工无法登录系统，请协助处理。")
+            if not options.invoice:
+                client.chat([{"role": "user", "content": "Reply with OK."}])
+            ticket = (
+                "如何申请企业发票？"
+                if options.invoice
+                else "30 名员工无法登录系统，请协助处理。"
+            )
+            state = TicketRun(client).start(ticket)
             print("Review status:", state["status"])
             print("Tool calls:", sum(m["role"] == "tool" for m in state["messages"]))
             if state["status"] != "pending":

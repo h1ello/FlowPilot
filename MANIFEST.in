@@ -1,2 +1,4 @@
 include .env.example CHANGELOG.md environment.yml
-include docs/roadmap.md examples/chat.py
+include docs/*.md examples/*.py scripts/check_artifacts.py
+include docs/images/*.png
+include docs/results/*.json

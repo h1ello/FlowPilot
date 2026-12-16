@@ -5,6 +5,11 @@
 FlowPilot turns a support ticket into a cited reply for human review.
 The default demo runs locally without an API key. All delivery is simulated.
 
+[中文指南](docs/guide-zh.md) · [Architecture](docs/architecture.md) ·
+[Evaluation data](docs/results/offline.json) · [Interview walkthrough](docs/interview-zh.md)
+
+![FlowPilot workbench with five fictional tickets](docs/images/overview.png)
+
 ## Quick start
 
 Run `python -m flowpilot serve` and open http://127.0.0.1:8000 after installation.
@@ -20,9 +25,10 @@ conda env create -f environment.yml
 conda activate flowpilot
 python -m flowpilot demo
 python -m flowpilot eval
+python -m flowpilot serve
 ```
 
-The sample ticket reports 30 employees unable to sign in. Review the draft
+The CLI demo reports 30 employees unable to sign in. Review the draft
 against article `KB-101` and incident `INC-42` before typing `approve`.
 The simulated outbox should contain one item after approval and zero after rejection.
 
@@ -77,6 +83,8 @@ Live mode requires a tool-capable model and interactive review. The offline
 policy is deterministic. Citation checks compare source IDs and cannot verify
 every claim. An operator must still check the draft.
 
+![An interrupted login ticket with two cited sources](docs/images/review.png)
+
 ```powershell
 python -m flowpilot demo --ticket "invoice request" --decision reject
 python -m flowpilot demo --ticket "office furniture"
@@ -88,8 +96,7 @@ there is no matching article. Both leave the simulated outbox empty.
 ## Evaluate offline
 
 Run `python -m flowpilot eval` for JSON or add `--format markdown` for a table.
-The 34 scenarios
-check final status, citation, tool order, and outbox contents. A failed case
+The 34 scenarios check final status, citation, tool order, and outbox contents. A failed case
 sets exit code 1. The policy and status lookup are deterministic fixtures.
 These metrics describe workflow behavior, not the accuracy of a hosted model.
 See the [roadmap](docs/roadmap.md) for milestones and acceptance criteria.
@@ -151,6 +158,8 @@ transport so SDK requests never reach a provider.
 For a paid, synthetic DeepSeek integration check, run `python examples/verify_live.py`.
 It reserves at most six requests across runs in the same working directory,
 limits each completion to 512 tokens and prints metrics without reply text.
+Add `--invoice` for the shorter invoice workflow. The quota is local to this
+verification script. Other opt-in live commands have separate costs.
 
 For an editable install, copy `.env.example` to `.env` in the repository root
 if you do not already have one. Set the key locally and keep the file out of
@@ -178,7 +187,7 @@ an SDK client via `client=`, you remain responsible for closing it.
 ```python
 from flowpilot.llm.client import LLMClient
 
-with LLMClient() as client:
+with LLMClient.live() as client:
     response = client.chat([{"role": "user", "content": "Hello"}])
     print(response.content)
 ```

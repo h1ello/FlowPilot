@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-16
+
+### Added
+
 - Added Windows and Ubuntu CI, package audits and trace privacy checks.
 
 - Expanded offline scenarios and exposed retrieval, delivery and approval metrics in JSON and Markdown.

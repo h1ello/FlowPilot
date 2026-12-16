@@ -1,25 +1,25 @@
 # FlowPilot roadmap
 
-## 0.1.0rc1 scope
+## 0.1.0 • local support workbench
 
-The release candidate demonstrates a complete local support workflow.
-The online provider path needs separate live validation.
-
-| Stage | Implementation | How to verify |
+| Stage | Delivered | Reproduce |
 | --- | --- | --- |
-| LLM client | Synchronous OpenAI-compatible chat, sanitized errors, explicit ownership | `tests/test_llm_client.py` |
-| Agent loop | Function schemas, argument checks, observations and bounded turns | `tests/test_agent.py` |
-| LangGraph | Per-ticket memory checkpoints, review interrupt, approve or reject | `tests/test_support.py` |
-| Retrieval | Bilingual keyword matching over three passages, source IDs and abstention | `tests/test_knowledge.py` |
-| MCP | Discover and call one allowlisted tool over local stdio | `tests/test_knowledge.py` |
-| Business workflow | Draft a ticket response and simulate delivery only after approval | `python -m flowpilot demo` |
-| Evaluation | Compare tool order, expected outcome, citations and mock delivery | `python -m flowpilot eval` |
-| Packaging | MIT license, source archive and wheel | `python -m build` |
+| #003 Provider integration | Capped synthetic DeepSeek verification and usage metadata | [Recorded run](results/live.json) |
+| #004 Workflow reliability | SQLite review checkpoints, transaction guards and a mock outbox | `tests/test_store.py` |
+| #005 Retrieval | 24 Markdown articles with bilingual BM25 and citation checks | `tests/test_ranking.py` |
+| #006 MCP | Local status, article and ticket-scoped record reads, reviewed escalation | `tests/test_business.py` |
+| #007 Workbench | Local Chinese UI, CLI, approval history and trace view | `python -m flowpilot serve` |
+| #008 Evaluation | 34 workflows and 30 retrieval queries | `python -m flowpilot eval` |
+| #009 Quality | Offline Windows and Ubuntu CI, Ruff and distribution audits | `python -m pytest -q` |
+| #010 Packaging | Wheel, source archive, MIT license and demonstration material | [Chinese guide](guide-zh.md) |
 
-## Limits and future work
+The [architecture](architecture.md) explains how the plain agent loop, LangGraph
+and the SDK share the same tool interface. The [interview demo](interview-zh.md)
+walks through an approval and a failure case.
 
-- Verify the configured provider's model ID, tool support, and actual usage before reporting live results.
-- The offline policy follows a fixed script. It is useful for regressions, not for measuring model quality.
-- The knowledge base is small. New articles and representative queries are needed to assess retrieval quality.
-- Review checkpoints and the mock outbox live in one process. Real delivery would need authenticated reviewers, durable storage, and idempotent writes.
-- A public release, production integrations and real customer data are outside this demo.
+## Future work
+
+- Evaluate a held-out document set before considering embedding retrieval.
+- Add tenant isolation, authenticated reviewers and retention controls before accepting customer data.
+- Introduce durable job leases and downstream idempotency before real delivery.
+- Publishing, cloud deployment and real business connectors remain outside the local demo.

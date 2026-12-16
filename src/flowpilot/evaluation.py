@@ -13,11 +13,11 @@ class Case:
     decision: bool | None
     expected: str
     source: str = ""
-    tools: tuple[str, ...] = ("search",)
+    tools: tuple[str, ...] = ("search_knowledge",)
     status_failure: bool = False
 
 
-LOGIN_TOOLS = ("search", "service_status")
+LOGIN_TOOLS = ("search_knowledge", "service_status")
 CASES = (
     Case("outage", "多人无法登录", True, "sent", "[KB-101]", LOGIN_TOOLS),
     Case("rejected", "invoice needed", False, "rejected", "[KB-202]"),

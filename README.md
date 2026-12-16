@@ -53,7 +53,9 @@ read-only tools and returns a transcript. It stops after five turns by default.
 The 24 Markdown articles use topic anchors and bilingual BM25 ranking.
 `retrieve(query, k=3)` returns ranked passages. The agent uses the top
 passage and escalates on missing evidence. A bundled Model Context Protocol (MCP)
-server exposes a fictional service status board over local standard I/O.
+server exposes knowledge search, service status, orders (`ORD-1001`, `ORD-1002`)
+and accounts (`ACC-101`, `ACC-102`) over local standard I/O. Only the approval
+handler can request a mock escalation reference and persist it in the outbox.
 
 ## Review a ticket
 

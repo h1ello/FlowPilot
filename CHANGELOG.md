@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added ticket-scoped order and account lookups and reviewed mock escalations.
+
 - Ranked 24 Markdown articles with bilingual BM25 and added independent retrieval checks.
 
 - Added SQLite checkpoints, resumable reviews, duplicate-call protection and a transactional outbox.

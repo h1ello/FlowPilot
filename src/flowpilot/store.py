@@ -12,6 +12,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from flowpilot.agent import StepLimitError
 from flowpilot.llm.client import LLMClient
 from flowpilot.privacy import clean, redact
+from flowpilot.status import create_escalation
 from flowpilot.support import DemoModel, TicketRun
 
 SCHEMA = """
@@ -161,6 +162,7 @@ class Store:
                 raise KeyError(run_id)
             if row["status"] != "pending":
                 raise Conflict
+            reference = create_escalation(run_id) if action == "escalate" else ""
             with self.graph(run_id, DemoModel()) as graph:
                 state = graph.snapshot()
                 if state["status"] == "pending":
@@ -180,7 +182,9 @@ class Store:
                     (
                         run_id,
                         action,
-                        row["draft"] if action == "approve" else row["body"],
+                        row["draft"]
+                        if action == "approve"
+                        else reference + " " + row["body"],
                     ),
                 )
             db.execute(

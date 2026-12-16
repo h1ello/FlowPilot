@@ -1,42 +1,56 @@
-"""Local, read-only MCP server for a fictional service status board."""
+"""Local MCP service. A dedicated review process can mint one mock escalation."""
 
 import asyncio
+import os
 
 from mcp import types
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-server = Server("flowpilot-status")
+from flowpilot.business import ARGUMENTS, read
+
+server = Server("flowpilot-support")
+approved = os.environ.get("FLOWPILOT_APPROVED_RUN")
+operations = {"create_escalation": "run_id"} if approved else ARGUMENTS
 
 
 @server.list_tools()
 async def list_tools() -> list[types.Tool]:
     return [
         types.Tool(
-            name="service_status",
-            description="Look up the fictional login service status.",
+            name=name,
+            description=f"Simulated support operation: {name}",
             inputSchema={
                 "type": "object",
-                "properties": {"service": {"type": "string", "enum": ["login"]}},
-                "required": ["service"],
+                "properties": {
+                    key: {"type": "string", "minLength": 1, "maxLength": 500}
+                },
+                "required": [key],
                 "additionalProperties": False,
             },
         )
+        for name, key in operations.items()
     ]
 
 
 @server.call_tool()
 async def call_tool(name: str, arguments: dict) -> list[types.TextContent]:
-    if name != "service_status" or arguments != {"service": "login"}:
-        raise ValueError("Unsupported status lookup.")
-    return [
-        types.TextContent(type="text", text="[INC-42] 登录服务异常，工程师正在排查。")
-    ]
+    key = operations.get(name)
+    if not key or set(arguments) != {key}:
+        raise ValueError("Unsupported operation.")
+    value = arguments[key]
+    if name == "create_escalation":
+        if not approved or value != approved:
+            raise ValueError("Approval required.")
+        result = f"ESC-{value}"
+    else:
+        result = read(name, value)
+    return [types.TextContent(type="text", text=result)]
 
 
 async def main() -> None:
-    async with stdio_server() as (read, write):
-        await server.run(read, write, server.create_initialization_options())
+    async with stdio_server() as (reader, writer):
+        await server.run(reader, writer, server.create_initialization_options())
 
 
 if __name__ == "__main__":

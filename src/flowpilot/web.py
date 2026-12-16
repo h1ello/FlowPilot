@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from flowpilot.agent import ToolError
-from flowpilot.evaluation import evaluate
+from flowpilot.evaluation import timed_report
 from flowpilot.store import Conflict, Store
 
 UI = Path(__file__).with_name("ui")
@@ -109,7 +109,7 @@ def create_app(root: Path) -> FastAPI:
 
     @app.post("/api/evaluations")
     def evaluate_now():
-        report = evaluate()
+        report = timed_report()
         with store.db() as db:
             key = db.execute(
                 "INSERT INTO evaluations(report) VALUES(?)", (json.dumps(report),)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expanded offline scenarios and exposed retrieval, delivery and approval metrics in JSON and Markdown.
+
 - Added the local Chinese review workbench with origin checks and CSRF protection.
 
 - Added ticket-scoped order and account lookups and reviewed mock escalations.

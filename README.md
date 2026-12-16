@@ -87,7 +87,8 @@ there is no matching article. Both leave the simulated outbox empty.
 
 ## Evaluate offline
 
-Run `python -m flowpilot eval` for a JSON regression report. The six scenarios
+Run `python -m flowpilot eval` for JSON or add `--format markdown` for a table.
+The 34 scenarios
 check final status, citation, tool order, and outbox contents. A failed case
 sets exit code 1. The policy and status lookup are deterministic fixtures.
 These metrics describe workflow behavior, not the accuracy of a hosted model.

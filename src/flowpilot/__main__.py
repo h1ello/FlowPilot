@@ -18,7 +18,10 @@ def main() -> None:
     serve = commands.add_parser("serve", help="Start the local ticket workbench")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--data-dir", default=".flowpilot")
-    commands.add_parser("eval", help="Run offline workflow regression cases")
+    evaluation = commands.add_parser(
+        "eval", help="Run offline workflow regression cases"
+    )
+    evaluation.add_argument("--format", choices=["json", "markdown"], default="json")
     demo = commands.add_parser("demo", help="Review a fictional support reply")
     demo.add_argument("--ticket", default="30 名员工无法登录系统，已影响正常办公。")
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
@@ -39,11 +42,18 @@ def main() -> None:
         print("FlowPilot 启动成功了✌️ ✌️ ✌️")
         return
     if args.command == "eval":
-        from flowpilot.evaluation import evaluate
+        from flowpilot.evaluation import markdown, timed_report
 
-        report = evaluate()
-        print(json.dumps(report, indent=2))
-        if report["passed"] != report["cases"]:
+        report = timed_report()
+        print(
+            markdown(report)
+            if args.format == "markdown"
+            else json.dumps(report, indent=2)
+        )
+        if (
+            report["passed"] != report["cases"]
+            or report["retrieval"]["recall_at_3"] < 0.9
+        ):
             raise SystemExit(1)
         return
 

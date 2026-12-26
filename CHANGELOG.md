@@ -1,75 +1,54 @@
-# Changelog
+# 更新日志
 
-## Unreleased
+<a name="unreleased"></a>
 
-- Refined the support workbench layout, ticket and review surfaces, responsive
-  navigation, cobalt/light palette, and evaluation metrics. Added a live-data workflow breakdown and
-  preserved local approval and connector controls.
+## 未发布（Unreleased）
 
-- Added offline per-workspace SQLite backup, integrity verification and restore
-  to a new isolated directory, with pending-review and duplicate-delivery
-  regression tests.
+- 优化客服工作台布局、工单及审批页面、响应式导航、钴蓝浅色主题和评估指标。新增真实数据驱动的工作流状态分布，保留本地审批与连接器控制机制。
+- 新增单工作区 SQLite 离线备份、完整性验证和隔离目录恢复功能，并补充待审批恢复与重复投递回归测试。
 
 ## 0.3.0-rc.1 - 2026-12-16
 
-- Added a Linux Compose stack with TLS, two app processes, Prometheus
-  alert rules and a container smoke test using a local certificate authority.
-
-- Added durable queue workers, admission limits, private Prometheus metrics
-  and a repeatable offline concurrency exercise.
-
-- Added tenant-specific Odoo 19 read operations and explicit post-approval
-  Feishu delivery. Both adapters are disabled unless configured.
-
-- Added local latent semantic vectors, hybrid ranking and comparative evaluation.
+- 新增 Linux Compose 部署环境，包括 TLS、双应用进程、Prometheus 告警规则，以及使用本地证书颁发机构的容器冒烟测试。
+- 新增持久化队列 Worker、准入限制、私有 Prometheus 指标及可重复的离线并发测试。
+- 新增按租户配置的 Odoo 19 只读查询及审批后需显式确认的飞书投递。两个适配器默认禁用，仅配置后才启用。
+- 新增本地潜在语义向量、混合排名与对比评估。
 
 ## 0.2.0 - 2026-12-16
 
-### Added
+### 新增
 
-- Added durable dispatch leases, an idempotent receiver, interrupted-run
-  reconciliation and a dry-run-first retention command.
-
-- Added local account provisioning, tenant databases and reviewer attribution.
-
-- Added a separate document holdout evaluation with ranked evidence.
+- 持久化投递租约、幂等接收端、中断运行协调，以及默认先预览的数据保留命令。
+- 本地账户配置、独立租户数据库及审批员身份记录。
+- 独立文档留出评估及排序后的引用依据。
 
 ## 0.1.0 - 2026-12-16
 
-### Added
+### 新增
 
-- Added Windows and Ubuntu CI, package audits and trace privacy checks.
-
-- Expanded offline scenarios and exposed retrieval, delivery and approval metrics in JSON and Markdown.
-
-- Added the local Chinese review workbench with origin checks and CSRF protection.
-
-- Added ticket-scoped order and account lookups and reviewed mock escalations.
-
-- Ranked 24 Markdown articles with bilingual BM25 and added independent retrieval checks.
-
-- Added SQLite checkpoints, resumable reviews, duplicate-call protection and a transactional outbox.
-
-- Added a capped DeepSeek integration check and per-turn usage metadata.
+- Windows 和 Ubuntu CI、打包内容审计与执行轨迹隐私检查。
+- 扩展离线场景，以 JSON 和 Markdown 展示检索、投递与审批指标。
+- 本地中文审批工作台，包含来源校验及 CSRF 防护。
+- 限于工单范围的订单与账户查询，以及经审批的模拟转人工。
+- 对 24 篇 Markdown 文章进行双语 BM25 排名，并增加独立检索检查。
+- SQLite 检查点、可恢复审批、防重复调用机制及事务发件箱。
+- 有请求次数上限的 DeepSeek 联调及逐轮使用量元数据。
 
 ## 0.1.0rc1 - 2026-12-16
 
-### Fixed
+### 修复
 
-- Require HTTPS for remote LLM endpoints and reject invalid ports, embedded
-  credentials, query strings, and fragments without exposing the URL in errors.
-- Close internally created SDK clients on context exit, including exceptional
-  exits. Repeated closes are safe and injected clients remain open.
+- 远程 LLM 端点必须使用 HTTPS，拒绝非法端口、嵌入式凭据、查询参数及片段标识，错误信息不泄露 URL。
+- 退出上下文（含异常退出）时关闭内部创建的 SDK 客户端。可安全重复关闭，外部注入的客户端保持开放。
 
-### Added
+### 新增
 
-- Offline regression report for task success, tool selection and approval violations.
-- LangGraph ticket workflow with source checks, review interrupts, and a simulated outbox.
-- Bilingual passage retrieval and a read-only status server with MCP discovery.
-- Bounded function calling with argument validation and tool observations.
-- Synchronous OpenAI-compatible chat client with DeepSeek defaults, structured
-  responses, optional token usage, and sanitized provider errors.
-- Environment configuration, a live customer support example, and offline SDK tests.
-- Python package with a minimal `python -m flowpilot` installation check.
-- Conda setup, editable installation, pytest smoke tests, and Ruff checks.
-- Example configuration, Git ignore rules, project guide, and roadmap.
+- 任务成功率、工具选择和审批违规的离线回归报告。
+- 具备来源校验、审批中断和模拟发件箱的 LangGraph 工单工作流。
+- 双语段落检索与可通过 MCP 发现的只读状态服务。
+- 具有轮数限制、参数校验与工具观察结果的函数调用机制。
+- 同步 OpenAI 兼容聊天客户端，默认使用 DeepSeek，支持结构化响应、可选 Token 使用量与脱敏提供方错误。
+- 环境配置、真实模型客服示例与离线 SDK 测试。
+- Python 包及最小化的 `python -m flowpilot` 安装检查。
+- Conda 配置、可编辑安装、pytest 冒烟测试与 Ruff 检查。
+- 示例配置、Git 忽略规则、项目指南和路线图。

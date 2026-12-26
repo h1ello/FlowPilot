@@ -1,9 +1,6 @@
-# Enterprise connections
+# 企业业务连接器
 
-No connector is enabled by default. Start a team workspace and use a
-dedicated test tenant. Set `FLOWPILOT_CONNECTORS_DIR` to a private directory
-outside the repository. Only the server process needs read access. For tenant
-`east`, provision `east.json` there. Omit the section for an unused service.
+默认不启用任何连接器。启动团队工作区并使用专用测试租户。将 `FLOWPILOT_CONNECTORS_DIR` 设置为仓库外部的私有目录，仅服务端进程需要读取权限。例如租户 `east`，在该目录配置 `east.json`。未使用的服务可省略对应配置段。
 
 ```json
 {
@@ -21,35 +18,25 @@ outside the repository. Only the server process needs read access. For tenant
 }
 ```
 
-## Odoo ERP and CRM
+## Odoo ERP 和 CRM
 
-Use an Odoo 19 account with external JSON-2 access and narrowly scoped record
-rules. The Odoo database and credentials must correspond to the FlowPilot
-tenant. Each lookup uses one [search_read request](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html).
-A reviewer opens a ticket containing `SO-15` or `CRM-15` and clicks the lookup
-button. These are internal numeric database IDs for sale.order and crm.lead,
-not order display numbers. Only order state or CRM stage is displayed. Access
-control inside the provider still depends on the service account's record rules.
-Results do not enter the model context. The autonomous tools use fixtures.
+使用具备外部 JSON-2 接口访问权限以及最小范围记录规则的 Odoo 19 账户。Odoo 数据库和凭据必须对应 FlowPilot 租户。每次查询发起一次 [search_read 请求](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html)。
 
-## Feishu
+审批员打开包含 `SO-15` 或 `CRM-15` 的工单并点击查询按钮。这些是 sale.order 和 crm.lead 的内部数据库数值 ID，而非订单展示编号。仅展示订单状态或 CRM 阶段。提供方内部的访问控制仍取决于服务账户的记录规则。查询结果不会进入模型上下文；自主工具使用固定测试数据。
 
-Enable the app's bot and the im:message:send_as_bot permission, authorize
-the app and add the bot to the dedicated test group. Review the approved
-draft and verify the chat ID in the separate send confirmation. Only the
-approved text is sent. Approval itself never triggers external delivery.
-See the [message API](https://open.feishu.cn/document/server-docs/im-v1/message/create).
+<a name="feishu"></a>
 
-The ledger reserves one attempt per run before network I/O. It sends a UUID
-to Feishu. Automatic replays are disabled, including after a timeout.
-For a sending or unknown result, inspect the group and provider logs before
-taking manual action. These records are excluded from pruning. Do not retry
-by creating a new ticket until the previous delivery is reconciled.
+## 飞书
 
-## Validation boundary
+启用应用机器人与 im:message:send_as_bot 权限，完成应用授权，并将机器人添加到专用测试群。检查已审批的草稿，并在独立的发送确认环节核对会话 ID。仅发送已审批文本，审批本身不会触发外部投递。
+详见[飞书消息 API](https://open.feishu.cn/document/server-docs/im-v1/message/create)。
 
-The offline suite checks HTTP paths, payloads, record IDs, authorization and
-ambiguous failures with mock transports. No external test tenant was available.
-Before enabling real data, validate both record-rule denial and successful
-reads, send one approved synthetic draft to a dedicated test group, verify
-its receipt, and confirm a repeated submission returns HTTP 409.
+业务账本在发起网络 I/O 前为每次运行预留一次尝试，并向飞书发送 UUID。自动重放已禁用，包括出现超时之后。如果结果为发送中或未知，请先核查群内消息与提供方日志，再决定手动操作。清理流程不删除这些记录。在上一条投递完成协调之前，不要通过新建工单来重试。
+
+<a name="validation-boundary"></a>
+
+## 验证边界
+
+离线测试通过模拟传输检查 HTTP 路径、载荷、记录 ID、授权与存在不确定性的失败情况。暂无可用的外部测试租户。
+
+启用真实数据之前，应验证记录规则拒绝与成功读取两种情况；向专用测试群发送一条已审批的虚构草稿，确认收到消息，并检查重复提交返回 HTTP 409。

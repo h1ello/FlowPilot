@@ -1,24 +1,28 @@
-# Working on FlowPilot
+# FlowPilot 开发协作指南
 
-## Scope and security
+<a name="scope-and-security"></a>
 
-- Inspect the working tree first. Preserve unrelated edits and limit work to the active issue.
-- Treat roadmap entries as plans. Add dependencies only when the current issue needs them.
-- Use the `flowpilot` Conda environment with Python 3.11. Do not create a separate virtual environment with venv, Poetry, or uv.
-- Keep secrets out of code, logs, tests, and examples. Use placeholders in `.env.example`.
-- Do not inspect personal files or credentials outside the repository.
-- Leave licensing decisions to the project owner.
+## 范围与安全
 
-## Code and verification
+- 首先检查工作树。保留与当前任务无关的修改，并将工作范围限制在当前 Issue。
+- 将路线图中的条目视为计划。仅在当前 Issue 确有需要时添加依赖。
+- 使用 Python 3.11 的 `flowpilot` Conda 环境。不要使用 venv、Poetry 或 uv 另建虚拟环境。
+- 不要将密钥等机密信息写入代码、日志、测试或示例。在 `.env.example` 中使用占位符。
+- 不要检查仓库外部的个人文件或凭据。
+- 许可证相关决定由项目所有者作出。
 
-- Keep package code under `src/flowpilot` and tests under `tests`.
-- Prefer small typed functions and explicit error handling. Keep imports free of side effects.
-- Add tests for behavior changes. Use deterministic fixtures and fake external services.
-- Run `python -m pytest`, `python -m ruff check .`, and `python -m ruff format --check .` before handoff.
-- Report actual results and any skipped checks. Update the README and Unreleased changelog when behavior changes.
+<a name="code-and-verification"></a>
+
+## 代码与验证
+
+- 包代码保留在 `src/flowpilot` 中，测试保留在 `tests` 中。
+- 优先采用小型、带类型标注的函数和显式错误处理。确保导入模块没有副作用。
+- 对行为变更添加测试。使用确定性测试数据和模拟外部服务。
+- 交付前执行 `python -m pytest`、`python -m ruff check .` 和 `python -m ruff format --check .`。
+- 报告实际结果及任何未执行的检查。行为改变时，更新 README 和更新日志的 Unreleased 部分。
 
 ## Git
 
-- Review `git status --short` and the relevant diff before handoff.
-- Commit or push only when explicitly requested. Keep each commit focused on one change.
-- Use Conventional Commits, for example `chore: initialize Python package (#001)`.
+- 交付前检查 `git status --short` 及相关差异。
+- 仅在明确要求时执行提交或推送。每次提交聚焦于一项变更。
+- 使用 Conventional Commits 规范，例如 `chore: initialize Python package (#001)`。

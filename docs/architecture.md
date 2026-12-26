@@ -1,68 +1,64 @@
-# Architecture and operating boundaries
+# 系统架构与运维边界
 
-## Components
+<a name="components"></a>
+
+## 组件
 
 ```mermaid
 flowchart LR
-  Browser --> API[FastAPI on loopback]
-  API --> Store[Ticket store]
+  Browser["浏览器"] --> API["本机回环地址上的 FastAPI"]
+  API --> Store["工单存储"]
   Store --> Graph[LangGraph]
   CLI --> Graph
-  Graph --> Step[Bounded agent step]
-  Loop[Plain Python loop] --> Step
-  Step --> Model[Offline policy or OpenAI SDK]
-  Step --> KB[BM25 and local SVD vectors]
-  Step --> MCP[Local stdio MCP]
-  Graph --> Checkpoints[(Checkpoint database)]
-  Store --> Ledger[(Business database)]
-  API --> Cases[Offline evaluation]
+  Graph --> Step["受限 Agent 单步执行"]
+  Loop["手写 Python 循环"] --> Step
+  Step --> Model["离线策略或 OpenAI SDK"]
+  Step --> KB["BM25 与本地 SVD 向量"]
+  Step --> MCP["本地 stdio MCP"]
+  Graph --> Checkpoints[("检查点数据库")]
+  Store --> Ledger[("业务数据库")]
+  API --> Cases["离线评估"]
   Cases --> Graph
 ```
 
-The CLI and workbench use the same function-call validator. Every function accepts
-one named string. Only registered reads enter the model's tool schema. The third
-identical request stops the loop. One turn accepts at most four tool calls.
+CLI 与工作台采用同一套函数调用校验器。每个函数接收一个具名字符串参数。仅已注册的只读工具会进入模型的工具定义。第三次相同请求将停止循环。每轮最多接收四次工具调用。
 
-The workbench uses in-process article search to avoid a subprocess per search.
-The same search is discoverable through MCP. Incident, account and order reads
-run on a fresh local MCP child with a 20-second timeout. A separate scoped
-MCP invocation returns an escalation reference after an operator requests it.
-Only the application can persist that mock action. Feishu requires a separate reviewer confirmation after approval.
+工作台通过进程内文章检索避免每次搜索都启动子进程。同一检索功能也可通过 MCP 发现。故障、账户与订单查询使用新建的本地 MCP 子进程，超时设置为 20 秒。操作者请求转人工时，单独调用受限的 MCP 接口返回转人工单号。只有应用可以持久化这项模拟操作。飞书投递要求审批完成后由审批员单独确认。
 
-## Approval state
+<a name="approval-state"></a>
+
+## 审批状态
 
 ```mermaid
 stateDiagram-v2
   [*] --> new
   new --> queued
   queued --> running
-  new --> running: synchronous client
-  running --> running: tool observations
-  running --> pending: supported draft
-  running --> escalated: insufficient evidence
-  running --> limit: exhausted budget
-  running --> failed: exception
-  pending --> sent: approve
-  pending --> rejected: reject
-  pending --> escalated: manual escalation
+  new --> running: 同步客户端
+  running --> running: 工具观察结果
+  running --> pending: 有依据的草稿
+  running --> escalated: 证据不足
+  running --> limit: 预算耗尽
+  running --> failed: 异常
+  pending --> sent: 批准
+  pending --> rejected: 拒绝
+  pending --> escalated: 手动转人工
 ```
 
-Review is a separate LangGraph node. A resume does not regenerate the draft.
-The CLI uses an in-memory saver. The workbench resumes the same run ID in a
-SQLite saver and rechecks the draft before recording the result. The manual
-escalation path rejects delivery in the graph and writes an escalation in the
-application ledger. A missing source triggers handoff without a write.
+审核是独立的 LangGraph 节点。恢复执行不会重新生成草稿。CLI 使用内存检查点存储；工作台在 SQLite 检查点存储中恢复相同运行 ID，并在记录结果前重新校验草稿。手动转人工路径在工作流中拒绝投递，并在应用业务账本中写入转人工记录。缺少来源时触发交接，不执行写入。
 
-## SQLite relationships
+<a name="sqlite-relationships"></a>
+
+## SQLite 数据关系
 
 ```mermaid
 erDiagram
-  TICKETS ||--o| RUNS : starts
-  RUNS ||--o| DECISIONS : receives
-  RUNS ||--o| OUTBOX : queues
-  OUTBOX ||--o| DISPATCH : leases
-  DISPATCH ||--o| RECEIPTS : acknowledges
-  RUNS ||--o{ CHECKPOINTS : resumes
+  TICKETS ||--o| RUNS : "启动"
+  RUNS ||--o| DECISIONS : "接收审批"
+  RUNS ||--o| OUTBOX : "排队"
+  OUTBOX ||--o| DISPATCH : "发放租约"
+  DISPATCH ||--o| RECEIPTS : "确认"
+  RUNS ||--o{ CHECKPOINTS : "恢复"
   TICKETS { int id PK }
   RUNS { string id PK }
   DECISIONS { string run PK }
@@ -71,76 +67,44 @@ erDiagram
   EVALUATIONS { int id PK }
 ```
 
-Run IDs are checkpoint thread IDs. The graph and business databases are separate.
-An immediate SQLite transaction serializes approval, status updates and outbox
-insertion. Unique run keys prevent duplicate decisions and deliveries. A graph
-resume can complete before the ledger transaction commits. Retrying the same
-decision can reconcile a matching completed checkpoint. The databases do not
-provide a distributed transaction.
+运行 ID 同时作为检查点线程 ID。工作流数据库和业务数据库相互独立。SQLite 的立即事务将审批、状态更新和发件箱插入操作串行化。唯一运行键可防止重复审批与重复投递。工作流恢复可能先于业务账本事务提交完成；重试相同决定时，可以协调匹配的已完成检查点。两个数据库之间不提供分布式事务。
 
-## Local team and recovery model
+<a name="local-team-and-recovery-model"></a>
 
-The trusted machine operator provisions accounts using the CLI. A team
-workspace authenticates HTTP Basic credentials against salted PBKDF2-SHA256
-digests at 600,000 iterations. The registry binds each username to one tenant.
-Re-provisioning rotates credentials and can change the role. Separate processes
-or browser profiles avoid sharing cached credentials. Use loopback for the demo.
-Public staging requires the team registry, an explicit host, a shared token
-seed and TLS through Caddy. There is no SSO or per-tenant provider billing.
+## 本地团队与恢复机制
 
-The server derives the workspace from the authenticated identity. Ticket,
-evaluation, checkpoint and receiver databases are partitioned by tenant.
-Only a reviewer can approve, reject or escalate. An operator can create and
-run tickets. The application associates decisions with a server-side username.
-Single-user mode labels decisions as demo. Old decisions retain a null reviewer.
+受信任的机器操作者通过 CLI 配置账户。团队工作区使用 HTTP Basic 凭据认证，对照带盐 PBKDF2-SHA256 摘要（600,000 次迭代）。注册表将每个用户名绑定到一个租户。重新配置账户可轮换凭据、修改角色。独立进程或浏览器配置文件避免共享缓存的凭据。演示仅使用本机回环地址。
 
-Model runs have a 15-minute deadline for recovery. An expired run with an
-interrupted review checkpoint becomes pending again. Other unfinished runs
-become failed without replaying model requests. Start a new ticket to retry.
-The terminal update only succeeds while the ledger still says running.
+公网预发布环境要求团队注册表、明确配置主机名、共享 Token 种子，以及通过 Caddy 启用 TLS。当前不提供 SSO 或按租户计费。
 
-Approval inserts an outbox row and a dispatch row in one transaction. The
-sender claims a 60-second lease with a random token, records an effect in
-an independent simulated receiver database, then acknowledges with the same
-token. Expired tokens cannot finish work. A second delivery with the same
-run ID and payload returns the previous effect. A different payload is
-rejected. Historical outbox entries have no dispatch row and are not replayed.
-Sent means queued locally. The separate receipt confirms simulated delivery.
+服务端根据认证身份确定工作区。工单、评估、检查点和接收端数据库按租户分区。仅审批员可批准、拒绝或转人工，操作员可以创建和运行工单。应用在服务端将审批决定关联到用户名。单用户模式将决定标注为 demo。历史决定的审批员字段仍为 null。
 
-Workers reconcile leases at startup and periodically while serving.
-The CLI also supports explicit recovery. Run maintenance with the server
-stopped. Retention excludes new, running, pending and unacknowledged tickets.
-The cutoff uses the latest of run start, decision and receipt completion, in UTC.
-Pruning removes expired business rows, checkpoints, writes and evaluation reports.
-Only opaque receipt keys remain for deduplication. Backups, SQLite journals,
-account data and exported files require their own lifecycle policies.
+模型运行的恢复期限为 15 分钟。运行过期时，存在已中断审批检查点的任务重新进入待审批状态。其他未完成任务标记为失败，不重放模型请求。需要重试时创建新工单。仅当业务账本仍标记为 running 时，终态更新才能成功。
 
-## HTTP boundary
+审批通过时，在一个事务中插入发件箱记录与投递记录。发送端领取带随机 Token 的 60 秒租约，在独立的模拟接收端数据库记录一次投递效果，再使用同一 Token 确认。过期 Token 无法完成任务。相同运行 ID 和载荷第二次投递时返回已有结果，载荷不同时拒绝。历史发件箱记录没有对应投递记录，不会被重放。`sent` 仅表示已进入本地队列，独立回执确认模拟投递完成。
 
-The browser sends its page token as `X-CSRF-Token` with matching Origin for
-every POST. Public mode accepts a configured HTTPS host. Team tokens bind the tenant,
-account and role. CSRF protection is separate from identity verification.
+Worker 在启动时及服务期间定期协调租约。CLI 也支持显式恢复。维护操作应在服务停止时运行。清理排除 new、running、pending 和尚未确认投递的工单。截止时间依据运行开始、审批决定与回执完成三者中最新的 UTC 时间计算。清理移除已过期的业务记录、检查点、写入和评估报告；仅保留不透明的回执键用于去重。备份、SQLite 日志、账户数据及导出文件需各自制定生命周期策略。
 
-| Method | Endpoint | Input or result |
+<a name="http-boundary"></a>
+
+## HTTP 安全边界
+
+浏览器在每次 POST 请求中通过 `X-CSRF-Token` 发送页面 Token，并附带匹配的 Origin。公网模式接受配置的 HTTPS 主机名。团队 Token 绑定租户、账户及角色。CSRF 防护独立于身份验证。
+
+| 方法 | 接口 | 输入或结果 |
 | --- | --- | --- |
-| GET / POST | /api/tickets | List tickets or create with `body` |
-| GET | /api/tickets/{id} | One ticket and run status |
-| POST | /api/tickets/{id}/run | `mode` defaults to offline. Live requires `confirm_cost: true` |
-| GET | /api/runs/{id} | Draft, trace, usage, timing, status and review |
-| POST | /api/runs/{id}/decision | `action` is approve, reject or escalate |
-| POST / GET | /api/evaluations and /api/evaluations/{id} | Run or retrieve a fixture report |
-| GET | /api/metrics | Latest evaluation ID and aggregate run metrics |
+| GET / POST | /api/tickets | 列出工单，或使用 `body` 创建工单 |
+| GET | /api/tickets/{id} | 单张工单及运行状态 |
+| POST | /api/tickets/{id}/run | `mode` 默认为 offline（离线）；真实模式要求 `confirm_cost: true` |
+| GET | /api/runs/{id} | 草稿、轨迹、使用量、耗时、状态与审批 |
+| POST | /api/runs/{id}/decision | `action` 为 approve、reject 或 escalate |
+| POST / GET | /api/evaluations 和 /api/evaluations/{id} | 执行或读取固定样例评估报告 |
+| GET | /api/metrics | 最新评估 ID 与运行汇总指标 |
 
-## Measurement
+<a name="measurement"></a>
 
-Each retrieval label has one expected document. Recall@3 and reciprocal rank
-use the first three results on 25 answerable queries. Five additional queries
-measure abstention. The tiny corpus uses explicit topic anchors, Chinese
-character bigrams and English words. The scores do not establish generalization
-to unfamiliar vocabulary. An ID match does not guarantee factual entailment.
+## 指标与测量
 
-The 34 workflow cases use a deterministic policy and in-process fixtures.
-Success requires expected status, source, tool sequence and delivery contents.
-The tests separately exercise the actual stdio transport. Successful live calls
-record provider usage, elapsed milliseconds and finish reasons. Missing usage is
-reported as unavailable. No hidden model reasoning is stored.
+每条检索标注对应一个预期文档。Recall@3 与倒数排名以 25 条可回答查询的前三条结果为准，另有五条查询用于测量拒答能力。小规模语料使用显式主题锚点、中文字符二元组与英文单词。这些分数不能证明对陌生词汇的泛化能力，ID 匹配也不能保证事实意义上的蕴含。
+
+34 个工作流场景使用确定性策略与进程内固定测试数据。成功要求状态、来源、工具顺序与投递内容均符合预期。测试还单独验证实际 stdio 传输。成功的真实模型请求记录提供方的使用量、耗时（毫秒）及结束原因，缺少使用量时标记为不可用。不存储模型隐藏的推理过程。

@@ -10,7 +10,7 @@
 </head>
 <body data-role="{{ member.role }}" data-team="{{ 'yes' if team else 'no' }}">
 <aside>
-<div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none"><rect width="36" height="36" rx="10" fill="#69e1bd"/><path d="M8 24 18 8h10L18 24zm12 4 7-11h3l-7 11z" fill="#102b30"/></svg>FlowPilot</div>
+<div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none"><rect width="36" height="36" rx="10" fill="#3b56d9"/><path d="M8 24 18 8h10L18 24zm12 4 7-11h3l-7 11z" fill="#ffffff"/></svg>FlowPilot</div>
 <div class="caption">客服工作台</div><nav id="nav" aria-label="工作台导航"></nav>
 <footer><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v14H4zM4 10h16M9 10v9"/></svg></span><div class="workspace-copy">{% if team %}{{ member.tenant }} · {{ member.name }}<small>{{ "审批员" if member.role == "reviewer" else "操作员" }}</small>{% else %}本地工作区<small>离线演示可用</small>{% endif %}</div></footer>
 </aside>

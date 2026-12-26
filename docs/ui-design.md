@@ -9,9 +9,9 @@ wide and narrow rendered layouts.
 
 ## Direction
 
-- Keep the existing FlowPilot mint mark; use an ink-green navigation surface,
-  light neutral content surfaces and one green primary action color.
-- Combine real workspace metrics into a compact band. Native progress elements
+- Retain the FlowPilot mark geometry; use a white navigation surface,
+  cool blue-gray background, white data surfaces and a cobalt primary action.
+- Use compact individual metric tiles with lightweight icon treatments. Native progress elements
   visualize the four ticket lifecycle groups from the current ticket list.
   Counts and proportions use real API data, including zero and empty states.
 - Keep the approval queue visible and organize the draft and execution evidence

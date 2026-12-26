@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Refined the support workbench layout, ticket and review surfaces, responsive
-  navigation, and evaluation metrics. Added a live-data workflow breakdown and
+  navigation, cobalt/light palette, and evaluation metrics. Added a live-data workflow breakdown and
   preserved local approval and connector controls.
 
 - Added offline per-workspace SQLite backup, integrity verification and restore

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Refined the support workbench layout, ticket and review surfaces, responsive
+  navigation, and evaluation metrics. Added a live-data workflow breakdown and
+  preserved local approval and connector controls.
+
 ## 0.3.0-rc.1 - 2026-12-16
 
 - Added a Linux Compose stack with TLS, two app processes, Prometheus

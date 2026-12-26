@@ -41,11 +41,50 @@ def main() -> None:
         if operation == "prune":
             maintenance.add_argument("--days", type=int, required=True)
             maintenance.add_argument("--apply", action="store_true")
+    backup = commands.add_parser("backup", help="Snapshot a stopped workspace")
+    backup.add_argument("--data-dir", default=".flowpilot")
+    backup.add_argument("--tenant")
+    backup.add_argument("--destination", required=True)
+    backup.add_argument(
+        "--offline", action="store_true", help="Confirm all writers stopped"
+    )
+    verify = commands.add_parser("verify-backup", help="Check a workspace snapshot")
+    verify.add_argument("--snapshot", required=True)
+    restore = commands.add_parser("restore-backup", help="Restore into a new workspace")
+    restore.add_argument("--snapshot", required=True)
+    restore.add_argument("--destination", required=True)
     demo = commands.add_parser("demo", help="Review a fictional support reply")
     demo.add_argument("--ticket", default="30 名员工无法登录系统，已影响正常办公。")
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
     demo.add_argument("--decision", choices=["approve", "reject"])
     args = parser.parse_args()
+    if args.command in {"backup", "verify-backup", "restore-backup"}:
+        import sqlite3
+        from pathlib import Path
+
+        from flowpilot.identity import tenant_dir
+        from flowpilot.snapshot import backup, restore, verify
+
+        try:
+            if args.command == "backup":
+                if not args.offline:
+                    parser.error("Stop every writer and pass --offline to confirm.")
+                root = Path(args.data_dir)
+                if args.tenant:
+                    root = tenant_dir(root, args.tenant)
+                report = backup(root, Path(args.destination))
+            elif args.command == "verify-backup":
+                report = verify(Path(args.snapshot))
+            else:
+                report = restore(Path(args.snapshot), Path(args.destination))
+        except ValueError as exc:
+            if isinstance(exc, json.JSONDecodeError):
+                parser.error("Invalid snapshot manifest.")
+            parser.error(str(exc))
+        except (sqlite3.Error, OSError):
+            parser.error("Snapshot I/O or database check failed.")
+        print(json.dumps(report, ensure_ascii=False))
+        return
     if args.command in {"recover", "prune"}:
         from pathlib import Path
 

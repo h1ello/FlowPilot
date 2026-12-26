@@ -84,3 +84,38 @@ edge change because containers share its network namespace. Use
 then run `docker compose up -d --no-build`. For rollback restore the
 matching snapshot and prior images before admitting traffic. Check for
 unresolved Feishu sends before replaying any external action.
+
+
+### Single-workspace offline restore drill
+
+The following commands create **one** workspace's SQLite snapshot. Drain the
+queue and stop every application process, worker and admin writer first;
+`--offline` confirms that prerequisite, not an automatic lock or service stop.
+The command rejects queued/running jobs, incomplete simulated dispatch and
+unresolved Feishu acknowledgements. For team mode, specify `--tenant east`
+with the team data root. The snapshot deliberately excludes `members.db`,
+connector secrets, private CSRF keys, certificates and other tenants. Use the
+full encrypted volume backup above for disaster recovery of an entire team.
+
+```sh
+python -m flowpilot backup --data-dir .flowpilot --offline --destination /private/east-snapshot
+python -m flowpilot verify-backup --snapshot /private/east-snapshot
+python -m flowpilot restore-backup --snapshot /private/east-snapshot --destination /private/isolated-restore
+```
+
+Choose existing private parent directories on a local disk and fresh destination
+names. These commands never overwrite existing directories. The snapshot
+contains ticket data in plaintext, so keep it outside the repository, restrict
+access and encrypt it separately; SHA-256 detects accidental corruption, not
+malicious modification. Only restore snapshots you trust. The snapshot includes
+committed SQLite data (including WAL pages), checks the databases and records
+file hashes. Restore copies only the allowlisted databases, checks the copied
+hashes and does not start workers or call providers.
+
+To exercise a **synthetic** restored workspace, keep connectors and provider
+credentials disabled and start `python -m flowpilot serve --data-dir
+/private/isolated-restore --port 8002`. Inspect completed and pending tickets,
+review a pending draft, and verify an already delivered run cannot be reviewed
+again. This is a single-workspace, offline drill, not live backup consistency,
+whole-team restore, encryption, failover or real Feishu replay assurance. Never
+start a copy of production ticket data in the unauthenticated demo mode.

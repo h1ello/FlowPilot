@@ -1,29 +1,22 @@
-# Workbench design and verification
+# 工作台设计与验证
 
-The workbench is an operational UI: open into support tickets instead of a
-marketing splash. The revised design draws on the public
-[Google Gemini frontend design skill](https://github.com/google-gemini/demolab/tree/main/skills/gemini-frontend-design):
-establish a purpose-specific visual direction, make typography and spacing
-consistent, reserve color for meaning, remove decorative UI and inspect both
-wide and narrow rendered layouts.
+工作台是用于业务操作的界面：直接进入客服工单，不设置营销式首页。此次设计改版参考了公开的 [Google Gemini 前端设计技能](https://github.com/google-gemini/demolab/tree/main/skills/gemini-frontend-design)：围绕具体使用目的确定视觉方向，统一排版与间距，让颜色具有明确的信息含义，去除装饰性界面元素，并检查宽屏与窄屏的实际渲染效果。
 
-## Direction
+<a name="direction"></a>
 
-- Retain the FlowPilot mark geometry; use a white navigation surface,
-  cool blue-gray background, white data surfaces and a cobalt primary action.
-- Use compact individual metric tiles with lightweight icon treatments. Native progress elements
-  visualize the four ticket lifecycle groups from the current ticket list.
-  Counts and proportions use real API data, including zero and empty states.
-- Keep the approval queue visible and organize the draft and execution evidence
-  through plain headings, a trace timeline and recognizable status labels.
-- Use a responsive navigation row, readable touch targets, focus indicators,
-  reduced-motion support and a stacked evaluation result list on small screens.
-- Reuse the existing FastAPI static HTML, CSS and JavaScript. No new runtime
-  dependency, font service, analytics, or external image request is needed.
+## 设计方向
 
-## Verification
+- 保留 FlowPilot 标志几何形状，采用白色导航、冷蓝灰背景、白色数据区域和钴蓝色主要操作按钮。
+- 使用紧凑、相互独立的指标卡片与简洁图标。原生进度条展示当前工单列表中四类生命周期状态的分布，数量和比例来自真实 API 数据，包含零值及空状态。
+- 保持审批队列可见，以清晰标题、执行轨迹时间线和易识别的状态标签组织回复草稿及执行依据。
+- 使用响应式导航栏、易操作的触控区域、焦点标识、减少动态效果的支持，以及小屏幕下纵向排列的评估结果。
+- 复用现有 FastAPI 静态 HTML、CSS 和 JavaScript，不增加运行时依赖、字体服务、分析追踪或外部图片请求。
 
-Run the existing backend and asset tests with the project's Conda environment:
+<a name="verification"></a>
+
+## 验证
+
+在项目的 Conda 环境中运行已有后端和静态资源测试：
 
 ```sh
 python -m pytest -q
@@ -32,16 +25,8 @@ python -m ruff format --check .
 node --check src/flowpilot/ui/app.js
 ```
 
-Visual and interaction acceptance on a disposable, offline workspace used
-Chromium with desktop 1440×900 and mobile 390×844 profiles. Additional 320,
-768 and 1024 CSS-pixel widths were checked for document overflow. The browser
-created a fictional invoice ticket, ran the offline Agent, approved its reply,
-confirmed the approval control disappeared, searched and filtered tickets, and
-ran the offline evaluation through all 34 result rows. The status progress
-values matched the API-derived counts. The final browser pass had no JavaScript
-errors or Content Security Policy violations. Captured screenshots use only
-fictional records.
+在临时离线工作区使用 Chromium 验收视觉和交互效果，分别模拟 1440×900 桌面端和 390×844 手机端的显示配置。另在 320、768 和 1024 CSS 像素宽度下检查页面溢出情况。
 
-This is simulated touch-size browser coverage, not testing on a physical
-phone. Real provider and external delivery confirmation logic is unchanged;
-no live requests were sent during the visual verification.
+浏览器创建虚构发票工单，运行离线 Agent，批准回复，确认审批控件消失，搜索和筛选工单，并运行包含全部 34 条结果的离线评估。状态进度条数值与 API 返回的数据一致。最终浏览器测试未发现 JavaScript 错误或内容安全策略（CSP）违规。所有截图均只包含虚构记录。
+
+以上为模拟触屏尺寸的浏览器覆盖，不是真实手机测试。真实模型提供方与外部投递确认逻辑保持不变，视觉验证期间未发起真实外部请求。

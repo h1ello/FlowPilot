@@ -6,6 +6,10 @@
   navigation, and evaluation metrics. Added a live-data workflow breakdown and
   preserved local approval and connector controls.
 
+- Added offline per-workspace SQLite backup, integrity verification and restore
+  to a new isolated directory, with pending-review and duplicate-delivery
+  regression tests.
+
 ## 0.3.0-rc.1 - 2026-12-16
 
 - Added a Linux Compose stack with TLS, two app processes, Prometheus

@@ -12,6 +12,11 @@ connectors and a [Linux staging stack](docs/deployment.md) with private
 Prometheus monitoring. Live enterprise tenants and public hosting still need
 validation. See [prerelease notes](docs/release-0.3.0-rc.1.md).
 
+Unreleased changes add a [single-workspace offline snapshot and
+restore drill](docs/deployment.md#single-workspace-offline-restore-drill). It
+checks pending-review checkpoints and local delivery receipts; the whole-team
+encrypted backup and host recovery remain separate operations.
+
 Version 0.2 adds [team review](#optional-local-team-workspace),
 tenant isolation, leased dispatch, and retention controls. The single-user
 demo does not require a password. Use a separate team workspace to test roles.

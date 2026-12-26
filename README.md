@@ -24,7 +24,13 @@ demo does not require a password. Use a separate team workspace to test roles.
 [中文指南](docs/guide-zh.md) · [Architecture](docs/architecture.md) ·
 [Evaluation data](docs/results/offline.json) · [Interview walkthrough](docs/interview-zh.md)
 
-![FlowPilot workbench with five fictional tickets](docs/images/overview.png)
+![FlowPilot workbench with fictional tickets](docs/images/overview.png)
+
+Unreleased workbench refinements make the overview, tickets, approval queue
+and evaluation results easier to scan on desktop and narrow screens. The
+workflow breakdown derives from actual workspace ticket states; it is not
+a simulated monitoring feed. See the [mobile preview](docs/images/overview-mobile.png)
+and [design and verification notes](docs/ui-design.md).
 
 ## Quick start
 

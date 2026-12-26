@@ -53,3 +53,19 @@ def test_validation(client):
     assert client.get("/api/tickets/999").status_code == 404
     assert client.get("/api/runs/fake").status_code == 404
     assert client.get("/api/evaluations/999").status_code == 404
+
+
+def test_workbench_ui_assets_and_accessible_navigation(client):
+    home = client.get("/").text
+    assert 'aria-label="工作台导航"' in home
+    assert 'aria-labelledby="modal-title"' in home
+    assert 'id="new"' in home and 'id="page"' in home
+    app = client.get("/assets/app.js")
+    assert app.status_code == 200
+    assert 'aria-current="page"' in app.text
+    assert '<progress class="stage-track"' in app.text
+    assert 'data-action="approve"' in app.text
+    css = client.get("/assets/app.css")
+    assert css.status_code == 200
+    assert "prefers-reduced-motion" in css.text
+    assert "progress.stage-track" in css.text

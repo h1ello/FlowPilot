@@ -39,3 +39,11 @@ Outstanding acceptance work includes live sandbox tenants, DNS and TLS on
 the target host, restore drills, on-call routing and workload-specific
 capacity testing. Compare retrievers on a larger blind set before claiming
 a quality improvement.
+
+## Unreleased • recovery drill
+
+| Stage | Delivered | Reproduce |
+| --- | --- | --- |
+| Offline snapshot | Single-workspace database backup, manifest verification and isolated restore | `tests/test_snapshot.py` |
+
+Whole-team backup and recovery on the target host remain outstanding.

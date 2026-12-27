@@ -4,6 +4,8 @@
 
 FlowPilot 将客服工单转化为附带引用依据的回复，供人工审核。默认演示在本地运行，无须 API Key。审批只写入模拟发件箱。完成明确配置后，团队审批员还可以单独确认，将已审批的文本发送至飞书。详见[业务连接器](docs/connectors.md)。
 
+可选的[飞书群消息接入](docs/connectors.md#feishu-inbox)通过长连接接收群内 @机器人的文本，自动创建待启动工单。模型执行、审批和飞书发送仍需分别确认。
+
 **v0.3.0-rc.1** 新增混合检索、持久化任务队列、可选业务连接器，以及配备私有 Prometheus 监控的 [Linux 预发布环境](docs/deployment.md)。真实企业租户与公网部署仍待验证，详见[预发布说明](docs/release-0.3.0-rc.1.md)。
 
 尚未发布的变更新增[单工作区离线快照与恢复演练](docs/deployment.md#single-workspace-offline-restore-drill)，核对待审批检查点及本地投递回执。整个团队的加密备份与主机恢复仍是独立的运维工作。

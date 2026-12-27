@@ -19,6 +19,9 @@ from flowpilot.support import DemoModel, TicketRun
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tickets(
  id INTEGER PRIMARY KEY, body TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS feishu_inbox(
+ digest TEXT PRIMARY KEY, ticket INTEGER UNIQUE REFERENCES tickets(id)
+ ON DELETE SET NULL, route TEXT);
 CREATE TABLE IF NOT EXISTS sequence(
  name TEXT PRIMARY KEY, last_id INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS runs(
@@ -94,23 +97,43 @@ class Store:
             yield TicketRun(model, checkpointer=SqliteSaver(db), thread_id=run_id)
 
     def create(self, body: str) -> int:
+        with self.db() as db:
+            return self._insert_ticket(db, body)
+
+    @staticmethod
+    def _insert_ticket(db: sqlite3.Connection, body: str) -> int:
         if not 1 <= len(body.strip()) <= 500:
             raise ValueError("Invalid ticket length.")
+        db.execute("UPDATE sequence SET last_id=last_id+1 WHERE name='tickets'")
+        return db.execute(
+            "INSERT INTO tickets(id,body) SELECT last_id,? FROM sequence "
+            "WHERE name='tickets'",
+            (redact(body.strip()),),
+        ).lastrowid
+
+    def import_feishu(self, body: str, digest: str, route: str) -> int | None:
         with self.db() as db:
-            db.execute("UPDATE sequence SET last_id=last_id+1 WHERE name='tickets'")
-            return db.execute(
-                "INSERT INTO tickets(id,body) SELECT last_id,? FROM sequence "
-                "WHERE name='tickets'",
-                (redact(body.strip()),),
-            ).lastrowid
+            db.execute("PRAGMA busy_timeout=1200")
+            if not db.execute(
+                "INSERT OR IGNORE INTO feishu_inbox(digest) VALUES(?)", (digest,)
+            ).rowcount:
+                return None
+            ticket = self._insert_ticket(db, body)
+            db.execute(
+                "UPDATE feishu_inbox SET ticket=?,route=? WHERE digest=?",
+                (ticket, route, digest),
+            )
+            return ticket
 
     def tickets(self, ticket: int | None = None) -> list[dict]:
         with self.db() as db:
             rows = db.execute(
                 """
-                SELECT t.*,r.id run_id,coalesce(r.status,'new') status,
+                SELECT t.*,i.ticket IS NOT NULL AS from_feishu,r.id run_id,
+                coalesce(r.status,'new') status,
                 r.mode,r.elapsed_ms,d.action,d.decided
                 FROM tickets t LEFT JOIN runs r ON r.ticket=t.id
+                LEFT JOIN feishu_inbox i ON i.ticket=t.id
                 LEFT JOIN decisions d ON d.run=r.id
                 WHERE ? IS NULL OR t.id=? ORDER BY t.id DESC
             """,

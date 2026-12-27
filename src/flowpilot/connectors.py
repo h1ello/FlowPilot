@@ -1,5 +1,6 @@
 """Tenant-bound business adapters restricted to configured reviewers."""
 
+import hashlib
 import json
 import re
 import sqlite3
@@ -30,6 +31,9 @@ class Feishu(BaseModel):
     secret: SecretStr = Field(min_length=1)
     chat_id: str = Field(pattern=r"^oc_[a-zA-Z0-9_-]+$")
     label: str = Field(min_length=1, max_length=60)
+
+    def route(self) -> str:
+        return hashlib.sha256(f"{self.app_id}:{self.chat_id}".encode()).hexdigest()
 
 
 class Connections(BaseModel):
@@ -115,6 +119,11 @@ class Business:
         nonce = str(uuid4())
         # Reserve before network I/O. Never replay an ambiguous acknowledgement.
         with store.db() as db:
+            source = db.execute(
+                "SELECT route FROM feishu_inbox WHERE ticket=?", (item["ticket"],)
+            ).fetchone()
+            if source and source[0] != config.route():
+                raise ConnectorError("Feishu source group changed.")
             try:
                 db.execute(
                     """INSERT INTO notices(run,reviewer,nonce,destination,status)

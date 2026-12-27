@@ -79,7 +79,7 @@ function notify(msg, sticky = false) {
 }
 
 function tickets(list) {
-  return list.map(t => `<a class="ticket" href="#runs/${t.id}"><span class="id">#${String(t.id).padStart(4,'0')}</span><div><strong>${esc(t.body)}</strong><time>${stamp(t.created)} · ${t.mode==='live'?'真实模型':t.mode?'离线演示':'待启动'}</time></div>${badge(t.status)}</a>`).join('') || empty('暂无匹配工单', '可新建工单，或调整筛选条件。', '<button data-new>新建工单</button>');
+  return list.map(t => `<a class="ticket" href="#runs/${t.id}"><span class="id">#${String(t.id).padStart(4,'0')}</span><div><strong>${esc(t.body)}</strong><time>${t.from_feishu?'飞书群 · ':''}${stamp(t.created)} · ${t.mode==='live'?'真实模型':t.mode?'离线演示':'待启动'}</time></div>${badge(t.status)}</a>`).join('') || empty('暂无匹配工单', '可新建工单，或调整筛选条件。', '<button data-new>新建工单</button>');
 }
 
 function titleBlock(title, description, action = '') {
@@ -153,7 +153,7 @@ function enterprise(t,r,config){
 function detail(t, r, config) {
   const start = `<h2>启动 Agent</h2><p>离线模式不会向模型服务发送内容。真实模式会发送工单与检索结果，可能产生费用。</p><div class="items"><select id="mode" aria-label="模型模式"><option value="offline">离线演示</option><option value="live">真实模型 · 计费</option></select><button class="primary" data-run="${t.id}">开始执行</button></div>`;
   const decision = `<div class="items" data-review="${esc(r?.id)}"><button class="primary" data-action="approve">批准并模拟发送</button><button data-action="reject">拒绝</button><button data-action="escalate">转人工</button></div>`;
-  return `${titleBlock("工单 #"+String(t.id).padStart(4,'0'),"核对客户诉求、回复草稿及执行依据。",badge(t.status))}<div class="split"><div><section class="card pad"><h2>客户诉求</h2><div class="text">${esc(t.body)}</div><small>${stamp(t.created)} · ${t.mode==='live'?'真实模型':t.mode?'离线演示':'尚未执行'}</small></section>
+  return `${titleBlock("工单 #"+String(t.id).padStart(4,'0'),"核对客户诉求、回复草稿及执行依据。",badge(t.status))}<div class="split"><div><section class="card pad"><h2>客户诉求</h2><div class="text">${esc(t.body)}</div><small>${t.from_feishu?'飞书群 · ':''}${stamp(t.created)} · ${t.mode==='live'?'真实模型':t.mode?'离线演示':'尚未执行'}</small></section>
   <section class="card pad">${!r?start:`<h2>回复草稿</h2>${r.draft?`<div class="draft text">${esc(r.draft)}</div>`:`<p>${esc(r.error||({queued:'已排队，稍后自动更新',running:'正在执行，稍后自动更新',limit:'已停止重复调用',escalated:'依据不足，需人工核实。未发送回复。'}[r.status]))}</p>`}
   ${r.status==='pending'?(document.body.dataset.role==='reviewer'?decision:'<p>等待审批员处理</p>'):''}
   ${r.attempts!=null?`<p>模拟接收端 · ${r.delivered?'已确认 '+stamp(r.delivered):'等待投递确认'} · 尝试 ${r.attempts} 次</p>`:''}

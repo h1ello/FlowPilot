@@ -19,6 +19,9 @@ def main() -> None:
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--data-dir", default=".flowpilot")
     serve.add_argument("--team", action="store_true", help="Require team credentials")
+    listener = commands.add_parser("feishu-listen", help="Receive group mentions")
+    listener.add_argument("--data-dir", required=True)
+    listener.add_argument("--tenant", required=True)
     member = commands.add_parser("member", help="Create or update a local account")
     member.add_argument("tenant")
     member.add_argument("name")
@@ -58,6 +61,25 @@ def main() -> None:
     demo.add_argument("--live", action="store_true", help="Send to configured LLM")
     demo.add_argument("--decision", choices=["approve", "reject"])
     args = parser.parse_args()
+    if args.command == "feishu-listen":
+        from pathlib import Path
+
+        from flowpilot.feishu import listen
+
+        try:
+            listen(Path(args.data_dir), args.tenant)
+        except ImportError:
+            parser.error(
+                "Install the feishu extra: python -m pip install -e '.[feishu]'"
+            )
+        except KeyboardInterrupt:
+            return
+        except Exception as error:
+            parser.error(
+                f"Feishu listener failed ({type(error).__name__}). Check team, "
+                "connector settings and network."
+            )
+        return
     if args.command in {"backup", "verify-backup", "restore-backup"}:
         import sqlite3
         from pathlib import Path
